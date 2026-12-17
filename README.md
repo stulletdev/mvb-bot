@@ -338,30 +338,30 @@ Estrutura real gerada (tudo dentro de **um único** `ContainerBuilder`):
 │   └── check.js               # autoteste sem token (npm run check)
 └── src/
     ├── index.js               # bootstrap, eventos e integração dos serviços
-    ├── config.js              # leitura/validação do .env
-    ├── constants.js           # estados, cores, emojis, custom_ids
-    ├── logger.js              # logs com nível e escopo
-    ├── store.js               # persistência JSON atômica (data/state.json)
-    ├── permissions.js         # regra de administrador
+    ├── configuracao.js        # leitura/validação do .env
+    ├── constantes.js          # estados, cores, emojis, custom_ids
+    ├── logs.js                # logs com nível e escopo
+    ├── armazenamento.js       # persistência JSON atômica (data/state.json)
+    ├── permissoes.js          # regra de administrador
     ├── commands/              # /painel /status /iniciar /confirmar /cancelar
-    ├── interactions/          # roteador de interações + botões
+    ├── interactions/          # roteador de interações (trataInteracao/trataBotao)
     ├── services/
     │   ├── minecraft.js       # consulta real + classificação de erros
-    │   ├── statusService.js   # cache, single-flight e loop de polling
-    │   ├── panelService.js    # publicar/editar/remover sem duplicar
-    │   ├── startFlow.js       # máquina de estados (manual + início automático)
+    │   ├── cuidaDoStatus.js   # cache, single-flight e loop de polling
+    │   ├── cuidaDoPainel.js   # publicar/editar/remover sem duplicar
+    │   ├── fluxoInicio.js     # máquina de estados (manual + início automático)
     │   ├── aternos.js         # navegador visível: login, anúncio e pedido de início
-    │   └── announcer.js       # avisos V2 no canal (desligados por padrão)
+    │   └── anunciador.js      # avisos V2 no canal (desligados por padrão)
     ├── ui/
-    │   ├── panel.js           # Container do painel (Components V2)
-    │   ├── notices.js         # containers de aviso efêmeros
-    │   ├── messages.js        # payloads V2 / respostas efêmeras
-    │   ├── outcomes.js        # textos padronizados de retorno
-    │   └── guards.js          # verificação admin + erro inesperado
+    │   ├── painel.js          # Container do painel (Components V2)
+    │   ├── avisos.js          # containers de aviso efêmeros
+    │   ├── mensagens.js       # payloads V2 / respostas efêmeras
+    │   ├── respostas.js       # textos padronizados de retorno
+    │   └── guardas.js         # verificação admin + erro inesperado
     └── utils/
-        ├── lock.js            # Mutex, KeyedMutex, Cooldown
-        ├── time.js            # datas/durações em pt-BR
-        └── errors.js          # UserError e helpers
+        ├── trava.js           # Mutex, KeyedMutex, Cooldown
+        ├── tempo.js           # datas/durações em pt-BR
+        └── erros.js           # UserError e helpers
 ```
 
 ### Persistência (`data/state.json`)

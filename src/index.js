@@ -11,19 +11,19 @@
  */
 import path from 'node:path';
 import { ActivityType, Client, Events, GatewayIntentBits } from 'discord.js';
-import { assertDiscordConfig, config } from './config.js';
-import { createLogger } from './logger.js';
-import { Store } from './store.js';
-import { StatusService } from './services/statusService.js';
-import { PanelService } from './services/panelService.js';
-import { Announcer } from './services/announcer.js';
+import { assertDiscordConfig, config } from './configuracao.js';
+import { createLogger } from './logs.js';
+import { Store } from './armazenamento.js';
+import { StatusService } from './services/cuidaDoStatus.js';
+import { PanelService } from './services/cuidaDoPainel.js';
+import { Announcer } from './services/anunciador.js';
 import { AternosService } from './services/aternos.js';
-import { StartFlow } from './services/startFlow.js';
+import { StartFlow } from './services/fluxoInicio.js';
 import { createCommandRegistry, registerCommands } from './commands/index.js';
-import { registerInteractionHandler } from './interactions/interactionCreate.js';
-import { Cooldown } from './utils/lock.js';
-import { effectiveState } from './ui/panel.js';
-import { BRAND, STATES } from './constants.js';
+import { registerInteractionHandler } from './interactions/trataInteracao.js';
+import { Cooldown } from './utils/trava.js';
+import { effectiveState } from './ui/painel.js';
+import { BRAND, STATES } from './constantes.js';
 
 function updatePresence(client, snapshot, request) {
   if (!client.user) return;

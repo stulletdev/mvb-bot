@@ -1,9 +1,9 @@
 import { PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
-import { deferEphemeral, sendEphemeral } from '../ui/messages.js';
-import { buildNotice } from '../ui/notices.js';
-import { cancelOutcomeNotice } from '../ui/outcomes.js';
-import { isRequestActive } from '../ui/panel.js';
-import { isAdminMember } from '../permissions.js';
+import { deferEphemeral, sendEphemeral } from '../ui/mensagens.js';
+import { buildNotice } from '../ui/avisos.js';
+import { cancelOutcomeNotice } from '../ui/respostas.js';
+import { isRequestActive } from '../ui/painel.js';
+import { isAdminMember } from '../permissoes.js';
 
 export default {
   data: new SlashCommandBuilder()

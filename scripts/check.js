@@ -15,10 +15,10 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { MessageFlags } from 'discord.js';
-import { BUTTON_IDS, REQUEST_STATUS, STATES, THEME } from '../src/constants.js';
-import { config as baseConfig } from '../src/config.js';
-import { createLogger } from '../src/logger.js';
-import { Store, createDefaultState } from '../src/store.js';
+import { BUTTON_IDS, REQUEST_STATUS, STATES, THEME } from '../src/constantes.js';
+import { config as baseConfig } from '../src/configuracao.js';
+import { createLogger } from '../src/logs.js';
+import { Store, createDefaultState } from '../src/armazenamento.js';
 import { classifyQueryError, isOfflinePlaceholderResponse } from '../src/services/minecraft.js';
 import {
   AternosService,
@@ -26,13 +26,13 @@ import {
   isAternosLoginUrl,
   parseStartResponse,
 } from '../src/services/aternos.js';
-import { StartFlow } from '../src/services/startFlow.js';
-import { buildPanelPayload } from '../src/ui/panel.js';
-import { buildNotice } from '../src/ui/notices.js';
-import { ephemeralMessage } from '../src/ui/messages.js';
-import { startOutcomeNotice } from '../src/ui/outcomes.js';
-import { Mutex, Cooldown } from '../src/utils/lock.js';
-import { formatRelative, formatDuration } from '../src/utils/time.js';
+import { StartFlow } from '../src/services/fluxoInicio.js';
+import { buildPanelPayload } from '../src/ui/painel.js';
+import { buildNotice } from '../src/ui/avisos.js';
+import { ephemeralMessage } from '../src/ui/mensagens.js';
+import { startOutcomeNotice } from '../src/ui/respostas.js';
+import { Mutex, Cooldown } from '../src/utils/trava.js';
+import { formatRelative, formatDuration } from '../src/utils/tempo.js';
 
 const logger = createLogger('error');
 let passed = 0;
@@ -330,8 +330,8 @@ await test('Store persiste e recarrega o estado (incluindo ID do painel)', async
 // 3b. PanelService com Discord simulado (sem token)
 // ───────────────────────────────────────────────────────────────────────
 await test('PanelService publica, edita sem duplicar, recria se apagado e remove', async () => {
-  const { PanelService } = await import('../src/services/panelService.js');
-  const { UserError } = await import('../src/utils/errors.js');
+  const { PanelService } = await import('../src/services/cuidaDoPainel.js');
+  const { UserError } = await import('../src/utils/erros.js');
 
   class FakeMessages {
     constructor(channel) {
@@ -467,7 +467,7 @@ await test('PanelService publica, edita sem duplicar, recria se apagado e remove
 // 3c. Announcer (avisos V2)
 // ───────────────────────────────────────────────────────────────────────
 await test('Announcer envia avisos V2 com botões dentro do Container e menções controladas', async () => {
-  const { Announcer } = await import('../src/services/announcer.js');
+  const { Announcer } = await import('../src/services/anunciador.js');
   const sent = [];
   const channel = {
     id: '456',
@@ -534,7 +534,7 @@ await test('Announcer envia avisos V2 com botões dentro do Container e mençõe
 });
 
 await test('Announcer desligado por padrão não envia nenhuma mensagem (só o painel é editado)', async () => {
-  const { Announcer } = await import('../src/services/announcer.js');
+  const { Announcer } = await import('../src/services/anunciador.js');
   const sent = [];
   const channel = {
     id: '456',
@@ -821,7 +821,7 @@ await test('Painel no modo automático não pede confirmação manual e não pub
   const buttons = walkComponents(payload.components).filter((entry) => entry.type === 2);
   for (const button of buttons) assert.equal(button.parentType, 1);
 
-  const { Announcer } = await import('../src/services/announcer.js');
+  const { Announcer } = await import('../src/services/anunciador.js');
   const sent = [];
   const channel = {
     id: '456',

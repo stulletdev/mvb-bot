@@ -1,9 +1,9 @@
 /**
  * Guardas reutilizáveis por comandos e botões.
  */
-import { isAdminMember } from '../permissions.js';
-import { buildNotice } from './notices.js';
-import { sendEphemeral } from './messages.js';
+import { isAdminMember } from '../permissoes.js';
+import { buildNotice } from './avisos.js';
+import { sendEphemeral } from './mensagens.js';
 
 /**
  * Garante que o membro é administrador do MVB.

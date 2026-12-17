@@ -2,19 +2,19 @@
  * Roteamento dos botões do painel e das notificações.
  * Todos os botões usam custom_id com prefixo "mvb:".
  */
-import { BUTTON_IDS } from '../constants.js';
-import { isAdminMember } from '../permissions.js';
-import { isRequestActive, buildIpNoticeContent } from '../ui/panel.js';
-import { buildNotice } from '../ui/notices.js';
-import { deferEphemeral, sendEphemeral } from '../ui/messages.js';
-import { ensureAdmin } from '../ui/guards.js';
+import { BUTTON_IDS } from '../constantes.js';
+import { isAdminMember } from '../permissoes.js';
+import { isRequestActive, buildIpNoticeContent } from '../ui/painel.js';
+import { buildNotice } from '../ui/avisos.js';
+import { deferEphemeral, sendEphemeral } from '../ui/mensagens.js';
+import { ensureAdmin } from '../ui/guardas.js';
 import {
   cancelOutcomeNotice,
   confirmOutcomeNotice,
   describeStatus,
   refreshOutcomeNotice,
   startOutcomeNotice,
-} from '../ui/outcomes.js';
+} from '../ui/respostas.js';
 
 export async function handleButton(interaction, services) {
   switch (interaction.customId) {

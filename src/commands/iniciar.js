@@ -1,7 +1,7 @@
 import { SlashCommandBuilder } from 'discord.js';
-import { deferEphemeral, sendEphemeral } from '../ui/messages.js';
-import { buildNotice } from '../ui/notices.js';
-import { startOutcomeNotice } from '../ui/outcomes.js';
+import { deferEphemeral, sendEphemeral } from '../ui/mensagens.js';
+import { buildNotice } from '../ui/avisos.js';
+import { startOutcomeNotice } from '../ui/respostas.js';
 
 export default {
   data: new SlashCommandBuilder()

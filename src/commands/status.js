@@ -1,10 +1,10 @@
 import { SlashCommandBuilder } from 'discord.js';
-import { REQUEST_STATUS } from '../constants.js';
-import { deferEphemeral, sendEphemeral } from '../ui/messages.js';
-import { buildNotice } from '../ui/notices.js';
-import { describeStatus } from '../ui/outcomes.js';
-import { isRequestActive } from '../ui/panel.js';
-import { discordTimestamp } from '../utils/time.js';
+import { REQUEST_STATUS } from '../constantes.js';
+import { deferEphemeral, sendEphemeral } from '../ui/mensagens.js';
+import { buildNotice } from '../ui/avisos.js';
+import { describeStatus } from '../ui/respostas.js';
+import { isRequestActive } from '../ui/painel.js';
+import { discordTimestamp } from '../utils/tempo.js';
 
 export default {
   data: new SlashCommandBuilder()

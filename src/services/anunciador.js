@@ -16,9 +16,9 @@ import {
   SeparatorSpacingSize,
   TextDisplayBuilder,
 } from 'discord.js';
-import { BUTTON_IDS, EMOJI, NOTICE_COLORS, THEME } from '../constants.js';
-import { v2Message, plainText } from '../ui/messages.js';
-import { discordTimestamp } from '../utils/time.js';
+import { BUTTON_IDS, EMOJI, NOTICE_COLORS, THEME } from '../constantes.js';
+import { v2Message, plainText } from '../ui/mensagens.js';
+import { discordTimestamp } from '../utils/tempo.js';
 
 export class Announcer {
   constructor({ client, config, store, logger }) {

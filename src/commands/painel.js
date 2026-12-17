@@ -1,11 +1,11 @@
 import { ChannelType, PermissionFlagsBits, SlashCommandBuilder } from 'discord.js';
-import { REQUEST_STATUS, STATES, THEME } from '../constants.js';
-import { deferEphemeral, sendEphemeral } from '../ui/messages.js';
-import { buildNotice } from '../ui/notices.js';
-import { isRequestActive } from '../ui/panel.js';
-import { describeStatus } from '../ui/outcomes.js';
-import { discordTimestamp, formatDateTime, formatDuration } from '../utils/time.js';
-import { ensureAdmin } from '../ui/guards.js';
+import { REQUEST_STATUS, STATES, THEME } from '../constantes.js';
+import { deferEphemeral, sendEphemeral } from '../ui/mensagens.js';
+import { buildNotice } from '../ui/avisos.js';
+import { isRequestActive } from '../ui/painel.js';
+import { describeStatus } from '../ui/respostas.js';
+import { discordTimestamp, formatDateTime, formatDuration } from '../utils/tempo.js';
+import { ensureAdmin } from '../ui/guardas.js';
 
 const TEXT_CHANNELS = [
   ChannelType.GuildText,

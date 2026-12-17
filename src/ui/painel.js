@@ -28,9 +28,9 @@ import {
   TextDisplayBuilder,
   ThumbnailBuilder,
 } from 'discord.js';
-import { BRAND, BUTTON_IDS, EMOJI, REQUEST_STATUS, STATES, THEME } from '../constants.js';
-import { discordTimestamp, formatDuration } from '../utils/time.js';
-import { plainText, v2Message } from './messages.js';
+import { BRAND, BUTTON_IDS, EMOJI, REQUEST_STATUS, STATES, THEME } from '../constantes.js';
+import { discordTimestamp, formatDuration } from '../utils/tempo.js';
+import { plainText, v2Message } from './mensagens.js';
 
 const ACTIVE_REQUEST_STATUSES = new Set([REQUEST_STATUS.PENDING, REQUEST_STATUS.CONFIRMED]);
 const FALLBACK_THUMBNAIL = 'https://cdn.discordapp.com/embed/avatars/0.png';

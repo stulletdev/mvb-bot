@@ -15,9 +15,9 @@
  *    são bloqueadas por verificação de solicitação ativa + cooldown por usuário.
  */
 import { randomBytes } from 'node:crypto';
-import { REQUEST_STATUS, STATES } from '../constants.js';
-import { isRequestActive } from '../ui/panel.js';
-import { Cooldown, Mutex } from '../utils/lock.js';
+import { REQUEST_STATUS, STATES } from '../constantes.js';
+import { isRequestActive } from '../ui/painel.js';
+import { Cooldown, Mutex } from '../utils/trava.js';
 
 const USER_COOLDOWN_MS = 8_000;
 

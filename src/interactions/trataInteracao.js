@@ -3,11 +3,11 @@
  * Todo erro é capturado e respondido de forma efêmera, sem derrubar o bot.
  */
 import { Events } from 'discord.js';
-import { handleButton } from './buttonHandler.js';
-import { buildNotice } from '../ui/notices.js';
-import { sendEphemeral } from '../ui/messages.js';
-import { unexpectedNotice } from '../ui/guards.js';
-import { UserError } from '../utils/errors.js';
+import { handleButton } from './trataBotao.js';
+import { buildNotice } from '../ui/avisos.js';
+import { sendEphemeral } from '../ui/mensagens.js';
+import { unexpectedNotice } from '../ui/guardas.js';
+import { UserError } from '../utils/erros.js';
 
 const COOLDOWN_COMMANDS = new Set(['status', 'iniciar', 'confirmar', 'cancelar']);
 const COMMAND_COOLDOWN_MS = 2_000;

@@ -2,9 +2,9 @@
  * Textos padronizados de retorno para comandos e botões.
  * Todos são renderizados como avisos efêmeros em Components V2.
  */
-import { REQUEST_STATUS, STATES, THEME } from '../constants.js';
-import { discordTimestamp } from '../utils/time.js';
-import { plainText } from './messages.js';
+import { REQUEST_STATUS, STATES, THEME } from '../constantes.js';
+import { discordTimestamp } from '../utils/tempo.js';
+import { plainText } from './mensagens.js';
 
 function line(label, value) {
   return `**${label}:** ${value}`;

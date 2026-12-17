@@ -3,8 +3,8 @@
  * Uso: npm run deploy
  */
 import { Client, GatewayIntentBits } from 'discord.js';
-import { assertDiscordConfig } from '../src/config.js';
-import { createLogger } from '../src/logger.js';
+import { assertDiscordConfig } from '../src/configuracao.js';
+import { createLogger } from '../src/logs.js';
 import { createCommandRegistry, registerCommands } from '../src/commands/index.js';
 
 async function main() {

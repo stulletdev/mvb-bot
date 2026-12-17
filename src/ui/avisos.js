@@ -3,7 +3,7 @@
  * Nenhum embed é utilizado em nenhum lugar do bot.
  */
 import { ContainerBuilder, SeparatorBuilder, SeparatorSpacingSize, TextDisplayBuilder } from 'discord.js';
-import { NOTICE_COLORS } from '../constants.js';
+import { NOTICE_COLORS } from '../constantes.js';
 
 /**
  * Monta um Container de aviso.

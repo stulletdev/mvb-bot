@@ -3,9 +3,9 @@
  * O ID da mensagem fica persistido no Store; edições nunca criam mensagens duplicadas.
  */
 import { PermissionFlagsBits } from 'discord.js';
-import { buildPanelPayload, panelFingerprint } from '../ui/panel.js';
-import { Mutex } from '../utils/lock.js';
-import { UserError, isMissingAccess, isUnknownChannel, isUnknownMessage } from '../utils/errors.js';
+import { buildPanelPayload, panelFingerprint } from '../ui/painel.js';
+import { Mutex } from '../utils/trava.js';
+import { UserError, isMissingAccess, isUnknownChannel, isUnknownMessage } from '../utils/erros.js';
 
 export class PanelService {
   #lock = new Mutex();
