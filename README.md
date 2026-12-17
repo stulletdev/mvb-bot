@@ -2,47 +2,105 @@
 
 Bot em **Node.js** + **discord.js 14.28+** para gerenciar o servidor **Minecraft Vida Boa (MVB)** direto do Discord, usando **Discord Components V2** — **sem embeds tradicionais**.
 
-O painel é uma única mensagem viva, com botões dentro de `ActionRow`s dentro de um `Container`, atualizada automaticamente conforme o estado real do servidor.
+> O painel é uma única mensagem viva, com botões dentro de `ActionRow`s dentro de um `Container`, atualizada automaticamente conforme o estado real do servidor.
 
 ---
 
 ## 💡 Como eu pensei o bot
 
-Eu tenho um servidor de Minecraft com os amigos hospedado na Aternos, e o problema era sempre o mesmo: ninguém queria abrir o site, fazer login, esperar o anúncio e clicar em **Iniciar**. No fim, o servidor ficava offline porque dava preguiça. Foi daí que surgiu a ideia do MVB Bot: transformar tudo isso em um botão dentro do Discord.
+Eu tenho um servidor de Minecraft com os amigos hospedado na Aternos, e o problema era sempre o mesmo: **ninguém queria abrir o site, fazer login, esperar o anúncio e clicar em Iniciar.** No fim, o servidor ficava offline porque dava preguiça.
 
-Cada decisão veio de algo que me incomodava antes:
+Foi daí que surgiu a ideia do **MVB Bot**: transformar tudo isso em um botão dentro do Discord.
 
-- **Uma mensagem só, sempre.** Odeio canal de servidor cheio de mensagens repetidas de bot. Então o painel é uma mensagem única que o bot edita conforme o status muda — nunca duplica o painel a cada atualização.
-- **Sem embeds.** Quando vi que o Discord já tinha os *Components V2*, quis montar o painel inteiro com Container, Section, Thumbnail, Separator, TextDisplay e ActionRow. Fica com cara de app nativo, e não com os embeds quadrados de sempre.
-- **Status só com prova real.** O bot nunca podia dizer "online" só porque eu cliquei no botão ou porque a Aternos aceitou o pedido. Ele só mostra 🟢 quando o **protocolo do Minecraft responde de verdade**. Se a consulta falhar (timeout, DNS, rede), aparece ⚠️ "sem resposta" em vez de mentir que o servidor caiu.
-- **Um botão que resolve tudo.** O botão 🟢 **Iniciar servidor** já consulta o servidor antes de decidir: se já estiver online, responde "já está ligado, entre e aproveite"; se estiver offline, cria a solicitação e cuida do resto.
-- **Sem spam no canal.** Por padrão o bot não manda aviso separado nenhum — só edita o painel. O aviso de "Inicialização automática acionada" eu tirei justamente porque era ruído: quem clicou já recebe a resposta efêmera explicando o que vai acontecer.
-- **Modo manual e modo automático.** Nem todo mundo quer (ou pode) usar automação na Aternos. Então deixei os dois: no **manual**, um admin liga o servidor e clica em **Confirmar início**; no **automático**, o bot abre o Chromium fora da tela, espera o anúncio, clica em **Iniciar** e aguarda a Aternos aceitar o pedido. Sem usuário/senha no `.env`, ele usa o manual.
-- **Seguro contra clique duplo.** Todo mundo clica no botão ao mesmo tempo quando o servidor cai. Coloquei Mutex, cooldown por usuário e bloqueio de solicitação duplicada para o bot não abrir dois navegadores nem criar duas solicitações.
-- **Fácil para quem não mexe com terminal.** Fiz o `start.bat` para o pessoal só dar dois cliques: ele confere o Node, instala as dependências, cria o `.env` se faltar e inicia o bot.
+---
+
+### 🧩 As decisões que tomei
+
+Cada uma veio de algo que me incomodava antes.
+
+#### 📌 Uma mensagem só, sempre
+
+Odeio canal de servidor cheio de mensagens repetidas de bot. Então o painel é uma mensagem única que o bot **edita** conforme o status muda — nunca duplica o painel a cada atualização.
+
+#### 🎨 Sem embeds
+
+Quando vi que o Discord já tinha os **Components V2**, quis montar o painel inteiro com `Container`, `Section`, `Thumbnail`, `Separator`, `TextDisplay` e `ActionRow`. Fica com cara de app nativo, e não com os embeds quadrados de sempre.
+
+#### ✅ Status só com prova real
+
+O bot nunca podia dizer "online" só porque eu cliquei no botão ou porque a Aternos aceitou o pedido. Ele só mostra 🟢 quando o **protocolo do Minecraft responde de verdade**.
+
+Se a consulta falhar (timeout, DNS, rede), aparece ⚠️ **sem resposta** em vez de mentir que o servidor caiu.
+
+#### 🖱️ Um botão que resolve tudo
+
+O botão 🟢 **Iniciar servidor** já consulta o servidor antes de decidir:
+
+| Situação | O que o bot faz |
+| :--- | :--- |
+| 🟢 Servidor já online | Responde "já está ligado, entre e aproveite" |
+| 🔴 Offline comprovado | Cria a solicitação e cuida do resto |
+| ⚠️ Sem resposta | Avisa que não conseguiu confirmar e não cria nada |
+
+#### 🔇 Sem spam no canal
+
+Por padrão o bot **não manda aviso separado nenhum** — só edita o painel.
+
+O aviso de *"Inicialização automática acionada"* eu tirei justamente porque era ruído: quem clicou já recebe a resposta efêmera explicando o que vai acontecer.
+
+#### 🤖 Modo manual e modo automático
+
+Nem todo mundo quer (ou pode) usar automação na Aternos. Então deixei os dois:
+
+- **Manual** — um admin liga o servidor e clica em **Confirmar início**.
+- **Automático** — o bot abre o Chromium, espera o anúncio, clica em **Iniciar** e aguarda a Aternos aceitar o pedido.
+
+Sem usuário/senha no `.env`, ele usa o manual.
+
+#### 🔒 Seguro contra clique duplo
+
+Todo mundo clica no botão ao mesmo tempo quando o servidor cai. Coloquei `Mutex`, cooldown por usuário e bloqueio de solicitação duplicada para o bot não abrir dois navegadores nem criar duas solicitações.
+
+#### 🪟 Fácil para quem não mexe com terminal
+
+Fiz o `start.bat` para o pessoal só dar dois cliques: ele confere o Node, instala as dependências, cria o `.env` se faltar e inicia o bot.
 
 ---
 
 ## ✨ Funcionalidades
 
+### 🖼️ Painel
+
 - **Painel nativo Components V2**: `ContainerBuilder`, `SectionBuilder`, `ThumbnailBuilder`, `TextDisplayBuilder`, `SeparatorBuilder`, `ActionRowBuilder` e `ButtonBuilder`, com `MessageFlags.IsComponentsV2`.
 - **Sem embeds**: nenhuma mensagem do bot usa `EmbedBuilder`. Em mensagens V2 também não há `content` misturado.
-- **Consulta real ao protocolo do Minecraft** (`minecraft-server-util`), com timeout, cache e single-flight (uma consulta por vez).
-- **Três estados principais** — 🟢 Online, 🔴 Offline, 🟡 Iniciando — e tratamento separado para **falha de conexão** (⚠️ Sem resposta), que **não** é tratada como servidor offline.
 - **Painel auto-atualizável**: monitoramento periódico; o loop acelera enquanto há uma inicialização em andamento.
-- **Botões dentro do Container**:
-  - 🟢 **Iniciar servidor** — consulta o servidor antes de decidir; nunca diz que iniciou sem confirmação real.
-  - 🔄 **Atualizar** — consulta agora, edita o painel (sem duplicar mensagens) e informa o resultado de forma efêmera.
-  - 📋 **Copiar IP** — envia endereço e porta em mensagem efêmera.
-- **Dois modos de inicialização (Aternos)**:
-  - 🤖 **Automático** (com credenciais no `.env`): o bot abre o Chromium em segundo plano (janela fora da tela), aguarda o anúncio, clica em **Iniciar** e espera a Aternos aceitar o pedido; depois verifica o protocolo do Minecraft e edita o painel para 🟢 somente quando o servidor **responde online de verdade**.
-  - ✋ **Manual** (fallback sem credenciais ou com `ATERNOS_AUTO_START=false`): solicitação → confirmação no painel → verificação acelerada → painel editado para 🟢 somente com online comprovado.
-- **Sem mensagens de spam**: por padrão o bot não envia avisos separados no canal — ele apenas **edita a mensagem do painel** quando o estado muda (ex.: 🔴 offline → 🟢 online). Para voltar a receber avisos no canal de notificações, use `NOTIFY_MESSAGES_ENABLED=true`.
-- **Aviso importante (Aternos)**: os Termos de Serviço da Aternos proíbem automação do site (seção 5.2). O modo automático é opcional, roda por conta e risco do dono da conta e pode levar à suspensão/exclusão da conta e dos servidores. Veja [Início automático e Termos da Aternos](#-início-automático-e-termos-da-aternos).
-- **Proteção contra cliques simultâneos**: `Mutex` serializa o fluxo; cooldown por usuário; solicitações duplicadas são bloqueadas.
 - **Persistência** do ID da mensagem do painel, solicitação em andamento e último status em `data/state.json` (escrita atômica).
 - **Tratamento de erros** centralizado em todas as interações.
+
+### 🎮 Botões dentro do Container
+
+| Botão | O que faz |
+| :--- | :--- |
+| 🟢 **Iniciar servidor** | Consulta o servidor antes de decidir; nunca diz que iniciou sem confirmação real. |
+| 🔄 **Atualizar** | Consulta agora, edita o painel (sem duplicar mensagens) e informa o resultado de forma efêmera. |
+| 📋 **Copiar IP** | Envia endereço e porta em mensagem efêmera. |
+
+### 🔍 Monitoramento real
+
+- **Consulta real ao protocolo do Minecraft** (`minecraft-server-util`), com timeout, cache e single-flight (uma consulta por vez).
+- **Três estados principais** — 🟢 Online, 🔴 Offline, 🟡 Iniciando — e tratamento separado para **falha de conexão** (⚠️ Sem resposta), que **não** é tratada como servidor offline.
+
+### 🚀 Inicialização (Aternos)
+
+- **Dois modos de inicialização**:
+  - 🤖 **Automático** (com credenciais no `.env`): o bot abre o Chromium, aguarda o anúncio, clica em **Iniciar** e espera a Aternos aceitar o pedido; depois verifica o protocolo do Minecraft e edita o painel para 🟢 somente quando o servidor **responde online de verdade**.
+  - ✋ **Manual** (fallback sem credenciais ou com `ATERNOS_AUTO_START=false`): solicitação → confirmação no painel → verificação acelerada → painel editado para 🟢 somente com online comprovado.
+- **Sem mensagens de spam**: por padrão o bot não envia avisos separados no canal — ele apenas **edita a mensagem do painel** quando o estado muda (ex.: 🔴 offline → 🟢 online). Para voltar a receber avisos no canal de notificações, use `NOTIFY_MESSAGES_ENABLED=true`.
+- **Proteção contra cliques simultâneos**: `Mutex` serializa o fluxo; cooldown por usuário; solicitações duplicadas são bloqueadas.
 - **Comandos administrativos** para publicar, atualizar, remover e inspecionar o painel.
+
+> [!WARNING]
+> **Aviso importante (Aternos):** os Termos de Serviço da Aternos proíbem automação do site (seção 5.2). O modo automático é opcional, roda por conta e risco do dono da conta e pode levar à suspensão/exclusão da conta e dos servidores. Veja [Início automático e Termos da Aternos](#-início-automático-e-termos-da-aternos).
 
 ---
 
@@ -56,7 +114,7 @@ Cada decisão veio de algo que me incomodava antes:
 | Minecraft Server Util | 5.4.4 (consultas Java Edition) |
 | dotenv | 18.x |
 | Playwright Core | 1.65.2 (instalado pelo `npm install`; usado só no início automático) |
-| Navegador | Chrome, Edge ou Chromium instalado (o modo automático abre uma janela real, mas fora da tela por padrão) |
+| Navegador | Chrome, Edge ou Chromium instalado (o modo automático abre uma **janela real na tela**) |
 
 ---
 
@@ -153,8 +211,8 @@ Pronto! O painel aparece no canal e passa a ser atualizado automaticamente.
 | `ATERNOS_USERNAME` | não | Usuário da conta Aternos para o início automático. Vazio = fluxo manual. |
 | `ATERNOS_PASSWORD` | não | Senha da conta Aternos. Fica somente no `.env`; usada para fazer login no navegador e salvar a sessão em `data/aternos-session.json`. |
 | `ATERNOS_SERVER_ID` | não | ID do servidor na URL (`https://aternos.org/servers/<ID>/`). Vazio = detecta no login (primeiro servidor). |
-| `ATERNOS_WINDOW_MODE` | não | `offscreen` (padrão): janela real fora da tela, sem atrapalhar e com o anúncio funcionando. `visible`: janela normal (depuração). `headless`: sem janela, mas o anúncio recompensado costuma **não** ser liberado. |
-| `ATERNOS_MUTE_AUDIO` | não | `true` (padrão) silencia o áudio do anúncio; o vídeo continua sendo assistido. |
+| `ATERNOS_WINDOW_MODE` | não | `visible` (padrão): janela real na tela — único modo testado em que o anúncio recompensado concluiu e liberou o início. `offscreen`: janela fora da tela (não aparece), mas o anúncio **não** foi liberado nos testes. `headless`: sem janela; o anúncio também **não** é liberado. |
+| `ATERNOS_MUTE_AUDIO` | não | `false` (padrão). `true` silencia o áudio do anúncio; o vídeo continua sendo assistido. |
 | `ATERNOS_BROWSER_PATH` | não | Caminho do `chrome.exe`/`msedge.exe`. Vazio = detecta automaticamente (Chromium do Playwright, Chrome ou Edge). |
 | `ATERNOS_START_TIMEOUT_MS` | não | Tempo máximo aguardando o anúncio e o aceite do início (padrão `240000` = 4 min). |
 | `POLL_INTERVAL_MS` | não | Intervalo normal de verificação (padrão `60000`). |
@@ -231,14 +289,14 @@ Estrutura real gerada (tudo dentro de **um único** `ContainerBuilder`):
 
 ### 🤖 Modo automático (quando `ATERNOS_USERNAME` e `ATERNOS_PASSWORD` estão preenchidos)
 
-4. O bot abre o **Chromium em segundo plano** (por padrão a janela fica fora da tela), faz login na Aternos se a sessão salva tiver expirado e abre a página do servidor.
+4. O bot abre o **Chromium com janela real na tela** (Playwright), faz login na Aternos se a sessão salva tiver expirado e abre a página do servidor.
 5. Clica em **Iniciar**, aguarda o diálogo de **Publicidade** e clica para o anúncio começar — o anúncio é assistido de verdade, sem bloqueio, corte ou adulteração. Em seguida aguarda a Aternos aceitar o pedido real de início (`/ajax/server/start` com `success: true`).
 6. Aceito o pedido, a solicitação vira **confirmada** automaticamente (`confirmedBy: "auto"`), o polling fica rápido e o painel é editado. O bot **fecha o navegador** e salva a sessão para a próxima vez.
 7. **Somente quando o protocolo do Minecraft responde** o bot considera o servidor online, edita o painel para 🟢 e conclui a solicitação (com `NOTIFY_MESSAGES_ENABLED=true`, também envia o aviso no canal).
 8. Se o navegador falhar (login recusado, anúncio não liberado, tempo esgotado, pedido recusado), a solicitação é encerrada como `failed`, o painel volta ao status real — **nunca** é exibido como online. Nesse caso, ligue manualmente pelo painel e use **Atualizar**, ou tente novamente.
 9. Se o bot reiniciar no meio de um início automático pendente, ele **retoma** a automação ao conectar. Cancelar (botão **Cancelar** ou `/cancelar`) fecha o navegador e interrompe a automação.
 
-> O anúncio costuma levar de 60 a 120 segundos (às vezes são 2 anúncios) e a Aternos pode mudar o layout sem aviso. A janela fica fora da tela por padrão (`ATERNOS_WINDOW_MODE=offscreen`), mas o navegador precisa continuar aberto até o anúncio terminar. Contas com verificação em duas etapas (2FA) não são suportadas no login automático.
+> O anúncio costuma levar de 60 a 120 segundos (às vezes são 2 anúncios) e a Aternos pode mudar o layout sem aviso. A janela precisa ficar real e na tela até o anúncio terminar: com a janela fora da tela (`ATERNOS_WINDOW_MODE=offscreen`) ou sem janela (`headless`) o anúncio recompensado não foi liberado nos testes. Não feche o navegador enquanto o anúncio estiver passando. Contas com verificação em duas etapas (2FA) não são suportadas no login automático.
 
 ### ✋ Modo manual (sem credenciais ou com `ATERNOS_AUTO_START=false`)
 
@@ -250,7 +308,7 @@ Estrutura real gerada (tudo dentro de **um único** `ContainerBuilder`):
 
 ## ⚠️ Início automático e Termos da Aternos
 
-- O modo automático dirige a **interface web** da Aternos com um navegador real (janela fora da tela por padrão). Ele **não** usa endpoints privados além das mesmas requisições que a própria página faz, **não** bloqueia nem adultera anúncios, **não** forja tokens de recompensa e **não** tenta burlar o anti-bot.
+- O modo automático dirige a **interface web** da Aternos com um navegador real (janela na tela). Ele **não** usa endpoints privados além das mesmas requisições que a própria página faz, **não** bloqueia nem adultera anúncios, **não** forja tokens de recompensa e **não** tenta burlar o anti-bot.
 - Ainda assim, os **Termos de Serviço da Aternos** (seção 5.2) proíbem automação do site e bots de início/reinício. **Usar o modo automático pode resultar em suspensão ou exclusão da conta e dos servidores** (os dados podem ser apagados). Você assume esse risco ao preencher as credenciais.
 - O modo automático é **opt-in na prática**: sem `ATERNOS_USERNAME` e `ATERNOS_PASSWORD`, o bot usa o fluxo manual.
 - Alternativas sem risco de banimento: **API oficial do exaroton** (servidores sob demanda pagos), um **VPS/PC próprio** com o servidor, ou aceitar o fluxo manual da Aternos.
@@ -355,7 +413,7 @@ O `npm run check` valida a árvore de componentes V2 gerada (tipos 17/9/10/11/14
 | Início automático não acontece / usa fluxo manual | Verifique no log se aparece `Início automático da Aternos ATIVO`. Sem `ATERNOS_USERNAME`/`ATERNOS_PASSWORD` (ou com `ATERNOS_AUTO_START=false`), ele fica desligado de propósito. |
 | `Nenhum navegador Chromium/Chrome/Edge encontrado` | Instale o Chrome ou o Edge, ou rode `npx playwright-core install chromium`, ou defina `ATERNOS_BROWSER_PATH`. |
 | `Login na Aternos não foi aceito` | Usuário/senha incorretos ou conta com **2FA** (não suportado). Corrija o `.env`, apague `data/aternos-session.json` e tente de novo. |
-| `Tempo esgotado ... aguardando a Aternos aceitar o início` | O anúncio não terminou, a janela foi fechada, o Chromium ficou suspenso, ou a Aternos mudou o fluxo. Use `ATERNOS_WINDOW_MODE=offscreen` (padrão) ou `visible` para depurar; aumente `ATERNOS_START_TIMEOUT_MS` se a rede for lenta. Em `ATERNOS_WINDOW_MODE=headless` o anúncio geralmente **não** é liberado. |
+| `Tempo esgotado ... aguardando a Aternos aceitar o início` | O anúncio não terminou, a janela foi fechada/ficou fora da tela ou atrás de outra, ou a Aternos mudou o fluxo. Use `ATERNOS_WINDOW_MODE=visible` (padrão) e mantenha a janela aberta; aumente `ATERNOS_START_TIMEOUT_MS` se a rede for lenta. Os modos `offscreen` e `headless` **não** liberam o anúncio nos testes. |
 | `Não entendi o estado do painel da Aternos` | O layout pode ter mudado ou a página não carregou. Use `LOG_LEVEL=debug`, verifique o painel manualmente e use o fluxo manual enquanto isso. |
 
 Para depuração detalhada, use `LOG_LEVEL=debug` no `.env`.
@@ -365,7 +423,7 @@ Para depuração detalhada, use `LOG_LEVEL=debug` no `.env`.
 ## 🔒 Segurança e conformidade
 
 - **Aternos (modo manual)**: o bot **não** faz login, **não** armazena senha e **não** automatiza nada; apenas exibe o link público do painel e exige confirmação manual do administrador.
-- **Aternos (modo automático, opcional)**: com `ATERNOS_USERNAME`/`ATERNOS_PASSWORD` no `.env`, o bot abre o Chromium em segundo plano (janela fora da tela) e conduz a interface como um usuário (login, anúncio real e clique em Iniciar). Não há bloqueio/adulteração de anúncio, forja de recompensa nem burla de anti-bot. **Contudo, os Termos de Serviço da Aternos proíbem automação do site** — use somente se aceitar o risco de suspensão/exclusão da conta e dos servidores. Em ambos os modos, o estado “online” só é exibido no painel após resposta real do protocolo do Minecraft.
+- **Aternos (modo automático, opcional)**: com `ATERNOS_USERNAME`/`ATERNOS_PASSWORD` no `.env`, o bot abre o Chromium com janela real na tela e conduz a interface como um usuário (login, anúncio real e clique em Iniciar). Não há bloqueio/adulteração de anúncio, forja de recompensa nem burla de anti-bot. **Contudo, os Termos de Serviço da Aternos proíbem automação do site** — use somente se aceitar o risco de suspensão/exclusão da conta e dos servidores. Em ambos os modos, o estado “online” só é exibido no painel após resposta real do protocolo do Minecraft.
 - **Sessão da Aternos**: `data/aternos-session.json` contém cookies de login e é ignorado pelo Git; proteja o acesso à pasta do projeto. Apague o arquivo para revogar a sessão local.
 - **Token**: fica somente no `.env` (ignorado pelo `.gitignore`). Nunca commite o `.env`. Se um token ou senha foi exposto em conversa/canal, **troque** (Discord: *Bot → Reset Token*; Aternos: altere a senha).
 - **Menções**: o painel é editado com `allowedMentions: { parse: [] }`. Com `NOTIFY_MESSAGES_ENABLED=true`, apenas o aviso de nova solicitação menciona cargo/owners configurados; no padrão (`false`) nenhuma mensagem nova é enviada.
