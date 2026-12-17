@@ -1,0 +1,221 @@
+/**
+ * MVB Bot — ponto de entrada.
+ *
+ * Orquestra:
+ *  - Store (persistência do painel, solicitações e último status)
+ *  - StatusService (consultas reais ao protocolo do Minecraft)
+ *  - PanelService (painel Components V2 — criar/editar sem duplicar)
+ *  - StartFlow (solicitação → início automático/manual → online comprovado)
+ *  - AternosService (navegador visível: login, anúncio e aceite do início)
+ *  - Announcer (avisos no canal de notificações)
+ */
+import path from 'node:path';
+import { ActivityType, Client, Events, GatewayIntentBits } from 'discord.js';
+import { assertDiscordConfig, config } from './config.js';
+import { createLogger } from './logger.js';
+import { Store } from './store.js';
+import { StatusService } from './services/statusService.js';
+import { PanelService } from './services/panelService.js';
+import { Announcer } from './services/announcer.js';
+import { AternosService } from './services/aternos.js';
+import { StartFlow } from './services/startFlow.js';
+import { createCommandRegistry, registerCommands } from './commands/index.js';
+import { registerInteractionHandler } from './interactions/interactionCreate.js';
+import { Cooldown } from './utils/lock.js';
+import { effectiveState } from './ui/panel.js';
+import { BRAND, STATES } from './constants.js';
+
+function updatePresence(client, snapshot, request) {
+  if (!client.user) return;
+  try {
+    const state = effectiveState(snapshot, request);
+    const max = snapshot?.maxPlayers || config.server.maxPlayersFallback;
+    let detail;
+    switch (state) {
+      case STATES.ONLINE:
+        detail = `Servidor online • ${snapshot?.players ?? 0}/${max} jogadores`;
+        break;
+      case STATES.STARTING:
+        detail = 'Servidor iniciando...';
+        break;
+      case STATES.OFFLINE:
+        detail = 'Servidor offline';
+        break;
+      default:
+        detail = 'Sem resposta do servidor';
+    }
+    client.user.setPresence({
+      status: state === STATES.ONLINE ? 'online' : 'idle',
+      activities: [{ type: ActivityType.Watching, name: `${BRAND.name} — ${detail}`.slice(0, 128) }],
+    });
+  } catch {
+    // Presença é apenas cosmética; nunca deve interromper o fluxo.
+  }
+}
+
+async function processStatusUpdate(payload, services) {
+  const { startFlow, panelService, statusService, client, logger } = services;
+  const { snapshot } = payload;
+
+  // 1) Transições de estado e conclusão de solicitações.
+  await startFlow.handleUpdate(payload);
+
+  // 2) Atualização automática do painel.
+  //    - Se o StartFlow já editou o painel com este snapshot, não edita de novo.
+  //    - Caso contrário, edita quando algo mudou ou quando passou do intervalo de refresh.
+  if (panelService.hasPanel) {
+    const alreadyApplied = panelService.lastEditAt >= snapshot.checkedAt;
+    const stale = Date.now() - panelService.lastEditAt > config.timing.panelRefreshMs;
+    if (!alreadyApplied && (payload.changed || stale)) {
+      await panelService
+        .refresh({ snapshot, force: payload.changed, reason: `auto:${payload.reason}` })
+        .catch((error) => {
+          logger.warn(`Falha ao atualizar o painel automaticamente: ${error?.message ?? error}`);
+        });
+    }
+  }
+
+  // 3) Presença do bot reflete o estado atual.
+  updatePresence(client, statusService.snapshot, startFlow.activeRequest);
+}
+
+async function main() {
+  const activeConfig = assertDiscordConfig();
+  const logger = createLogger(activeConfig.logLevel);
+  const registry = createCommandRegistry();
+
+  const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+
+  const store = new Store({ file: path.join(activeConfig.storage.dataDir, 'state.json'), logger });
+  await store.load();
+
+  const statusService = new StatusService({ config: activeConfig, store, logger });
+  const panelService = new PanelService({ client, config: activeConfig, store, statusService, logger });
+  const announcer = new Announcer({ client, config: activeConfig, store, logger });
+  const aternos = new AternosService({ config: activeConfig, logger });
+  if (aternos.enabled) {
+    logger.info(`Início automático da Aternos ATIVO (servidor: ${activeConfig.aternos.serverId || 'detectado no login'}).`);
+  } else {
+    logger.info(
+      'Início automático da Aternos desligado (preencha ATERNOS_USERNAME/ATERNOS_PASSWORD ou ative ATERNOS_AUTO_START); usando fluxo manual.',
+    );
+  }
+  const startFlow = new StartFlow({
+    config: activeConfig,
+    store,
+    statusService,
+    panelService,
+    announcer,
+    aternos,
+    logger,
+  });
+
+  const services = {
+    client,
+    config: activeConfig,
+    store,
+    statusService,
+    panelService,
+    announcer,
+    aternos,
+    startFlow,
+    commands: registry,
+    logger,
+    commandCooldown: new Cooldown(2_000),
+  };
+
+  registerInteractionHandler(client, services);
+
+  // Rede de segurança: encerra solicitações vencidas mesmo sem novas consultas.
+  const sweepTimer = setInterval(() => {
+    startFlow.sweepExpired().catch((error) => {
+      logger.warn(`Falha ao verificar prazos vencidos: ${error?.message ?? error}`);
+    });
+  }, 15_000);
+  sweepTimer.unref?.();
+
+  statusService.on('update', (payload) => {
+    processStatusUpdate(payload, services).catch((error) => {
+      logger.error(`Falha ao processar atualização de status: ${error?.stack ?? error}`);
+    });
+  });
+
+  client.on(Events.Error, (error) => logger.error(`Erro do cliente Discord: ${error?.message ?? error}`));
+  client.on(Events.Warn, (message) => logger.warn(`Aviso do cliente Discord: ${message}`));
+  client.on(Events.ShardDisconnect, (event, id) =>
+    logger.warn(`Gateway desconectado (shard ${id}, código ${event?.code ?? '?'}).`),
+  );
+  client.on(Events.ShardReconnect, (_event, id) => logger.info(`Reconectando ao gateway (shard ${id})...`));
+
+  client.once(Events.ClientReady, async (readyClient) => {
+    logger.info(`Conectado como ${readyClient.user.tag} (${readyClient.user.id}).`);
+
+    if (activeConfig.discord.autoDeploy) {
+      try {
+        await registerCommands({ client: readyClient, config: activeConfig, registry, logger });
+      } catch (error) {
+        logger.error(`Falha ao registrar comandos: ${error?.message ?? error}`);
+      }
+    }
+
+    try {
+      await startFlow.resumeAfterRestart();
+    } catch (error) {
+      logger.error(`Falha ao retomar solicitações: ${error?.message ?? error}`);
+    }
+
+    try {
+      await panelService.ensureOnReady();
+    } catch (error) {
+      logger.error(`Falha ao preparar o painel: ${error?.message ?? error}`);
+    }
+
+    updatePresence(readyClient, statusService.snapshot, startFlow.activeRequest);
+    statusService.start();
+  });
+
+  process.on('unhandledRejection', (reason) => {
+    logger.error(`Promise rejeitada sem tratamento: ${reason?.stack ?? reason}`);
+  });
+  process.on('uncaughtException', (error) => {
+    logger.error(`Exceção não capturada: ${error?.stack ?? error}`);
+  });
+
+  let shuttingDown = false;
+  const shutdown = async (signal) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info(`Recebido ${signal}. Encerrando com segurança...`);
+    statusService.stop();
+    startFlow.shutdown();
+    clearInterval(sweepTimer);
+    try {
+      await store.flush();
+    } catch {
+      // melhor esforço
+    }
+    try {
+      await client.destroy();
+    } catch {
+      // melhor esforço
+    }
+    process.exit(0);
+  };
+  process.once('SIGINT', () => void shutdown('SIGINT'));
+  process.once('SIGTERM', () => void shutdown('SIGTERM'));
+
+  try {
+    await client.login(activeConfig.discord.token);
+  } catch (error) {
+    logger.error(`Falha ao conectar no Discord: ${error?.message ?? error}`);
+    logger.error('Verifique DISCORD_TOKEN no arquivo .env e se o bot está com acesso ao servidor.');
+    process.exit(1);
+  }
+}
+
+main().catch((error) => {
+  // Normalmente erro de configuração (ex.: token ausente).
+  // eslint-disable-next-line no-console
+  console.error(`\n[mvb] Não foi possível iniciar: ${error?.message ?? error}\n`);
+  process.exit(1);
+});

@@ -1,0 +1,17 @@
+# Dependências
+node_modules/
+
+# Ambiente
+.env
+.env.local
+.env.*.local
+
+# Dados em tempo real (painel, solicitações)
+data/*.json
+data/*.tmp
+
+# Logs / sistema
+*.log
+npm-debug.log*
+Thumbs.db
+desktop.ini

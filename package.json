@@ -1,0 +1,23 @@
+{
+  "name": "mvb-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bot de gerenciamento do servidor Minecraft Vida Boa (MVB) com painel nativo em Discord Components V2.",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "deploy": "node scripts/deploy-commands.js",
+    "check": "node scripts/check.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1",
+    "dotenv": "^18.0.10",
+    "minecraft-server-util": "^5.4.4",
+    "playwright-core": "1.65.2"
+  }
+}
