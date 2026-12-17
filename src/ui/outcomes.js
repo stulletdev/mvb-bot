@@ -45,7 +45,7 @@ export function startOutcomeNotice(result, config) {
       const max = snapshot.maxPlayers || config.server.maxPlayersFallback;
       return {
         tone: 'success',
-        title: '🟢 O servidor já está ligado! Entre e aproveite.',
+        title: '🟢 Já tá ligado! Entra aí e vem jogar.',
         body: [
           `**Jogadores:** ${snapshot.players ?? 0}/${max}`,
           `**Endereço:** \`${plainText(config.server.host, 80)}:${config.server.port}\``,
@@ -56,12 +56,12 @@ export function startOutcomeNotice(result, config) {
       const code = plainText(snapshot?.error?.code ?? 'SEM_RESPOSTA', 32);
       return {
         tone: 'warning',
-        title: '⚠️ Não consegui consultar o servidor agora',
+        title: '⚠️ Deu ruim na consulta agora',
         body: [
           `A consulta falhou (\`${code}\`) e **não comprova** que o servidor está offline.`,
-          'Nenhuma solicitação foi criada. Tente novamente em instantes.',
+          'Não criei nenhum pedido. Tenta de novo daqui a pouco.',
         ].join('\n'),
-        hints: ['Falhas de conexão são tratadas separadamente de um servidor comprovadamente offline.'],
+        hints: ['Falha de conexão é diferente de servidor offline de verdade — não misturo as duas.'],
       };
     }
     case 'starting': {
@@ -69,21 +69,21 @@ export function startOutcomeNotice(result, config) {
       if (request?.status === REQUEST_STATUS.CONFIRMED) {
         detail =
           request.confirmedBy === 'auto'
-            ? 'O início automático já foi acionado e a Aternos aceitou o pedido. O bot está aguardando o servidor responder de verdade.'
-            : 'A inicialização já foi confirmada e o bot está aguardando o servidor responder de verdade.';
+            ? 'O robô já pediu o início e a Aternos aceitou. Agora é só esperar o servidor responder de verdade.'
+            : 'O início já foi confirmado e tô esperando o servidor responder de verdade.';
       } else if (request?.autoStart) {
         detail =
-          'Já existe uma solicitação em andamento com início automático: o bot está conduzindo o anúncio e o pedido de início no painel da Aternos.';
+          'Já tem um pedido rolando com início automático: tô passando pelo anúncio e mandando o pedido de início no painel da Aternos.';
       } else {
-        detail = 'Já existe uma solicitação aguardando confirmação de um administrador no painel da Aternos.';
+        detail = 'Já tem um pedido esperando algum admin confirmar no painel da Aternos.';
       }
       return {
         tone: 'warning',
-        title: '⏳ O servidor já está sendo iniciado. Aguarde!',
+        title: '⏳ Calma que já tá ligando! Aguarda aí.',
         body: detail,
         hints: [
           request?.expiresAt ? `Prazo atual: ${discordTimestamp(request.expiresAt)}.` : '',
-          'Você receberá um aviso aqui quando o servidor ficar online.',
+          'Quando o servidor ficar online, eu aviso aqui.',
         ],
       };
     }
@@ -91,8 +91,8 @@ export function startOutcomeNotice(result, config) {
       const seconds = Math.max(1, Math.ceil((result.remainingMs ?? 0) / 1000));
       return {
         tone: 'neutral',
-        title: '⏳ Aguarde um instante',
-        body: `Você acabou de enviar uma solicitação. Tente novamente em **${seconds}s**.`,
+        title: '⏳ Respira!',
+        body: `Você acabou de mandar um pedido. Tenta de novo em **${seconds}s**.`,
       };
     }
     case 'requested':
@@ -102,42 +102,42 @@ export function startOutcomeNotice(result, config) {
       if (request?.autoStart) {
         return {
           tone: 'info',
-          title: '🤖 Inicialização automática acionada',
+          title: '🤖 Deixei o robô ligando o servidor pra você',
           body: [
-            '**O servidor ainda não está online.**',
-            `Sua solicitação foi registrada ${discordTimestamp(request.requestedAt)} e expira ${discordTimestamp(request.expiresAt)}.`,
+            '**Ainda não tá online, calma.**',
+            `Seu pedido entrou ${discordTimestamp(request.requestedAt)} e expira ${discordTimestamp(request.expiresAt)}.`,
             '',
-            '**O que vai acontecer agora:**',
-            '1. O bot abre o painel da Aternos em uma janela visível do navegador.',
-            '2. Ele aguarda o anúncio e clica em **Iniciar** como um usuário faria (o anúncio precisa terminar).',
-            '3. Quando a Aternos aceita, o bot passa a verificar o servidor pelo protocolo do Minecraft.',
-            '4. O aviso de 🟢 Online só é enviado quando o servidor responde de verdade.',
+            '**O que vai rolar agora:**',
+            '1. Eu abro o painel da Aternos no navegador.',
+            '2. Espero o anúncio terminar e clico em **Iniciar** (o anúncio tem que rolar até o fim).',
+            '3. Quando a Aternos aceitar, passo a checar o servidor pelo protocolo do Minecraft.',
+            '4. Só solto o 🟢 Online quando o servidor responder de verdade.',
           ].join('\n'),
           hints: [
-            'Não feche a janela do navegador enquanto o anúncio estiver passando.',
-            `Durante o processo o painel exibe 🟡 Iniciando. Endereço: \`${host}:${config.server.port}\``,
+            'Não fecha a janela do navegador enquanto o anúncio tiver rolando.',
+            `No meio do processo o painel fica em 🟡 Iniciando. Endereço: \`${host}:${config.server.port}\``,
           ],
         };
       }
 
       const steps = [
         '**O servidor ainda não foi iniciado.**',
-        `Sua solicitação foi registrada ${discordTimestamp(request.requestedAt)} e expira ${discordTimestamp(request.expiresAt)}.`,
+        `Seu pedido entrou ${discordTimestamp(request.requestedAt)} e expira ${discordTimestamp(request.expiresAt)}.`,
         '',
         '**Próximos passos:**',
         config.aternos.panelUrl
-          ? `1. Um administrador abre o [painel da Aternos](${config.aternos.panelUrl}) e liga o servidor manualmente.`
-          : '1. Um administrador abre o painel da Aternos e liga o servidor manualmente.',
-        '2. O administrador clica em **Confirmar início** no painel (ou usa `/confirmar`).',
-        '3. O bot verifica o servidor pelo protocolo do Minecraft e avisa quando ele responder de verdade.',
+          ? `1. Um admin abre o [painel da Aternos](${config.aternos.panelUrl}) e liga o servidor na mão.`
+          : '1. Um admin abre o painel da Aternos e liga o servidor na mão.',
+        '2. O admin clica em **Confirmar início** no painel (ou manda `/confirmar`).',
+        '3. Eu checo o servidor pelo protocolo do Minecraft e aviso quando ele responder de verdade.',
       ];
       return {
         tone: 'warning',
-        title: '⏳ Solicitação de inicialização registrada',
+        title: '⏳ Pedido de início registrado',
         body: steps.join('\n'),
         hints: [
-          'Os administradores foram notificados.',
-          `Enquanto isso o painel exibe 🟡 Iniciando. Endereço: \`${host}:${config.server.port}\``,
+          'Os admins já foram avisados.',
+          `Enquanto isso o painel fica em 🟡 Iniciando. Endereço: \`${host}:${config.server.port}\``,
         ],
       };
     }
@@ -150,33 +150,33 @@ export function confirmOutcomeNotice(result) {
     case 'confirmed':
       return {
         tone: 'info',
-        title: '✅ Início confirmado — aguardando o servidor',
+        title: '✅ Fechado! Agora é só esperar o servidor',
         body: [
-          'A verificação acelerada foi ativada.',
-          'O servidor **ainda não foi confirmado como online**: o bot só anunciará quando o protocolo do Minecraft responder.',
+          'Liguei a verificação acelerada.',
+          'O servidor **ainda não foi confirmado como online**: só solto o aviso quando o protocolo do Minecraft responder.',
         ].join('\n'),
-        hints: [`Prazo de espera até ${discordTimestamp(result.request.expiresAt)}.`],
+        hints: [`Fico de olho até ${discordTimestamp(result.request.expiresAt)}.`],
       };
     case 'already-confirmed':
       return {
         tone: 'info',
-        title: '⏳ Esta inicialização já foi confirmada',
-        body: 'O bot já está aguardando o servidor responder de verdade. Não é necessário confirmar novamente.',
-        hints: [`Prazo de espera até ${discordTimestamp(result.request.expiresAt)}.`],
+        title: '⏳ Já tá confirmado, pode deixar',
+        body: 'Já tô aqui esperando o servidor responder de verdade. Não precisa confirmar de novo.',
+        hints: [`Fico de olho até ${discordTimestamp(result.request.expiresAt)}.`],
       };
     case 'expired':
       return {
         tone: 'warning',
-        title: '⌛ A solicitação expirou',
-        body: 'O prazo para confirmar o início terminou. Se o servidor estiver ligado no painel da Aternos, use **Iniciar servidor** novamente.',
+        title: '⌛ O pedido expirou',
+        body: 'O prazo pra confirmar o início acabou. Se o servidor já tiver ligado no painel da Aternos, usa **Iniciar servidor** de novo.',
       };
     case 'none':
     default:
       return {
         tone: 'neutral',
-        title: 'Nenhuma solicitação ativa',
-        body: 'Não há inicialização aguardando confirmação no momento.',
-        hints: ['Use **Iniciar servidor** para abrir uma nova solicitação.'],
+        title: 'Nenhum pedido ativo',
+        body: 'Não tem nenhuma inicialização esperando confirmação agora.',
+        hints: ['Usa **Iniciar servidor** pra abrir um pedido novo.'],
       };
   }
 }
@@ -186,15 +186,15 @@ export function cancelOutcomeNotice(result) {
   if (result.outcome === 'cancelled') {
     return {
       tone: 'info',
-      title: '✖️ Solicitação cancelada',
-      body: 'A espera pela inicialização foi cancelada. O servidor não foi iniciado pelo bot.',
-      hints: ['Você pode solicitar novamente quando quiser.'],
+      title: '✖️ Pedido cancelado',
+      body: 'Cancelei a espera. O servidor não foi iniciado por mim.',
+      hints: ['Pode pedir de novo quando quiser.'],
     };
   }
   return {
     tone: 'neutral',
-    title: 'Nenhuma solicitação ativa',
-    body: 'Não há inicialização em andamento para cancelar.',
+    title: 'Nenhum pedido ativo',
+    body: 'Não tem inicialização rolando pra cancelar.',
   };
 }
 
@@ -204,22 +204,22 @@ export function refreshOutcomeNotice(snapshot, refreshResult, config) {
   if (refreshResult?.skipped) {
     return {
       tone: 'warning',
-      title: '🔄 Status consultado — painel não publicado',
-      body: `${content}\n\nNenhum painel está registrado. Use \`/painel publicar\` para criar o painel.`,
+      title: '🔄 Consultei o status — mas o painel não tá publicado',
+      body: `${content}\n\nNão tem painel registrado. Usa \`/painel publicar\` pra criar.`,
     };
   }
   if (refreshResult?.recreated) {
     return {
       tone: 'warning',
       title: '🔄 Painel recriado e atualizado',
-      body: `${content}\n\nA mensagem anterior não existia mais; uma nova foi enviada e registrada.`,
+      body: `${content}\n\nA mensagem antiga não existia mais; mandei uma nova e registrei.`,
     };
   }
   return {
     tone: 'info',
-    title: '🔄 Painel atualizado',
+    title: '🔄 Painel atualizado na régua',
     body: content,
-    hints: ['A mensagem do painel foi editada no mesmo lugar — nenhuma duplicata foi criada.'],
+    hints: ['Editei a mensagem do painel no mesmo lugar — nenhuma mensagem nova foi criada.'],
   };
 }
 

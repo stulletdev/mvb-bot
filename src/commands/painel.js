@@ -28,24 +28,24 @@ function seconds(ms) {
 export default {
   data: new SlashCommandBuilder()
     .setName('painel')
-    .setDescription('Gerencia o painel de controle do MVB (administradores).')
+    .setDescription('Cuida do painel de controle do MVB (admins).')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .setDMPermission(false)
     .addSubcommand((sub) =>
       sub
         .setName('publicar')
-        .setDescription('Publica o painel no canal (edita o painel existente, sem duplicar).')
+        .setDescription('Publica o painel no canal (se já existir, edita sem duplicar).')
         .addChannelOption((option) =>
           option
             .setName('canal')
-            .setDescription('Canal de texto onde o painel será exibido (padrão: PANEL_CHANNEL_ID).')
+            .setDescription('Canal onde o painel vai aparecer (padrão: PANEL_CHANNEL_ID).')
             .addChannelTypes(...TEXT_CHANNELS)
             .setRequired(false),
         )
         .addBooleanOption((option) =>
           option
             .setName('substituir')
-            .setDescription('Apaga o painel antigo e envia uma nova mensagem.')
+            .setDescription('Apaga o painel antigo e manda uma mensagem nova.')
             .setRequired(false),
         ),
     )
@@ -53,10 +53,10 @@ export default {
       sub.setName('atualizar').setDescription('Consulta o servidor agora e atualiza o painel.'),
     )
     .addSubcommand((sub) =>
-      sub.setName('remover').setDescription('Remove o painel do Discord e limpa o registro salvo.'),
+      sub.setName('remover').setDescription('Tira o painel do Discord e limpa o registro salvo.'),
     )
     .addSubcommand((sub) =>
-      sub.setName('info').setDescription('Mostra o registro persistido, monitoramento e estatísticas.'),
+      sub.setName('info').setDescription('Mostra o registro salvo, monitoramento e estatísticas.'),
     ),
 
   async execute({ interaction, services }) {
@@ -79,7 +79,7 @@ export default {
       const stateAfter = statusService.snapshot;
       const theme = THEME[stateAfter?.state ?? STATES.UNKNOWN];
       const body = [
-        result.created ? '**Painel publicado com sucesso.**' : '**Painel existente atualizado (sem duplicar).**',
+        result.created ? '**Painel publicado! Já tá no ar.**' : '**Painel atualizado no mesmo lugar (sem duplicar).**',
         `**Canal:** <#${result.channel.id}>`,
         `**Mensagem:** [abrir painel](${messageLink(result.message)})`,
         `**Status atual:** ${theme.emoji} ${theme.label}`,
@@ -90,7 +90,7 @@ export default {
           tone: 'success',
           title: result.created ? '🖼️ Painel publicado' : '🖼️ Painel atualizado',
           body,
-          hints: ['O bot mantém o ID da mensagem salvo em data/state.json e a edita automaticamente.'],
+          hints: ['Eu guardo o ID da mensagem em data/state.json e edito ela sozinho.'],
         }),
       ]);
       return;
@@ -105,8 +105,8 @@ export default {
         await sendEphemeral(interaction, [
           buildNotice({
             tone: 'warning',
-            title: '🖼️ Painel não publicado',
-            body: `${content}\n\nNenhum painel registrado. Use \`/painel publicar canal:#canal\`.`,
+            title: '🖼️ Painel ainda não publicado',
+            body: `${content}\n\nNão tem painel registrado. Usa \`/painel publicar canal:#canal\`.`,
           }),
         ]);
         return;
@@ -115,7 +115,7 @@ export default {
       await sendEphemeral(interaction, [
         buildNotice({
           tone: 'info',
-          title: result.recreated ? '🔄 Painel recriado e atualizado' : '🔄 Painel atualizado',
+          title: result.recreated ? '🔄 Painel recriado e atualizado' : '🔄 Painel atualizado na régua',
           body: `${content}\n**Mensagem:** [abrir painel](${messageLink(result.message)})`,
           hints: ['Nenhuma mensagem duplicada foi criada.'],
         }),
@@ -132,14 +132,14 @@ export default {
                 tone: 'info',
                 title: '🗑️ Painel removido',
                 body: result.messageDeleted
-                  ? 'A mensagem do painel foi apagada do Discord e o registro salvo foi limpo.'
-                  : 'O registro salvo foi limpo, mas a mensagem não pôde ser apagada (talvez já não existisse).',
-                hints: ['Use `/painel publicar` para criar um novo painel.'],
+                  ? 'Apaguei a mensagem do painel do Discord e limpei o registro salvo.'
+                  : 'Limpei o registro salvo, mas não consegui apagar a mensagem (talvez ela já não existisse).',
+                hints: ['Usa `/painel publicar` pra criar um painel novo.'],
               }
             : {
                 tone: 'neutral',
                 title: 'Nenhum painel registrado',
-                body: 'Não há painel salvo para remover.',
+                body: 'Não tem painel salvo pra remover.',
               },
         ),
       ]);
@@ -153,17 +153,17 @@ export default {
       const request = isRequestActive(startRequest) ? startRequest : null;
 
       const lines = [
-        '### 🗂️ Registro do painel',
-        `**Canal:** ${panel.channelId ? `<#${panel.channelId}>` : 'não definido'}`,
+        '### 🗂️ Ficha do painel',
+        `**Canal:** ${panel.channelId ? `<#${panel.channelId}>` : 'nenhum'}`,
         `**Mensagem:** ${
           panel.messageId && panel.channelId
             ? `[${panel.messageId}](https://discord.com/channels/${panel.guildId ?? '@me'}/${panel.channelId}/${panel.messageId})`
-            : 'não publicada'
+            : 'ainda não publicada'
         }`,
         `**Publicado em:** ${panel.publishedAt ? `${formatDateTime(panel.publishedAt)} (${discordTimestamp(panel.publishedAt)})` : '—'}`,
         `**Última edição:** ${panel.updatedAt ? `${formatDateTime(panel.updatedAt)} (${discordTimestamp(panel.updatedAt)})` : '—'}`,
         '',
-        '### 📡 Monitoramento',
+        '### 📡 De olho no servidor',
         content,
         `**Intervalo normal:** ${seconds(config.timing.pollIntervalMs)} • **Acelerado:** ${seconds(config.timing.fastPollIntervalMs)}`,
         `**Consultas realizadas:** ${statusService.queryCount}`,
@@ -171,26 +171,26 @@ export default {
         '',
         '### ⏳ Inicialização',
         request
-          ? `**Solicitação ativa:** \`${request.id}\` — ${
+          ? `**Pedido ativo:** \`${request.id}\` — ${
               request.status === REQUEST_STATUS.CONFIRMED
-                ? `confirmada por <@${request.confirmedBy}>`
-                : 'pendente de confirmação'
+                ? `confirmado por <@${request.confirmedBy}>`
+                : 'esperando confirmação'
             } • expira ${discordTimestamp(request.expiresAt)} (${formatDuration(Math.max(0, request.expiresAt - Date.now()))})`
-          : '**Solicitação ativa:** nenhuma',
-        `**Última encerrada:** ${
+          : '**Pedido ativo:** nenhum',
+        `**Último encerrado:** ${
           lastStart ? `\`${lastStart.outcome ?? lastStart.status}\` em ${formatDateTime(lastStart.endedAt ?? lastStart.completedAt)}` : '—'
         }`,
         `**Aternos:** ${config.aternos.panelUrl ? config.aternos.panelUrl : 'link não configurado'}`,
         `**Avisos:** ${config.panel.notifyChannelId ? `<#${config.panel.notifyChannelId}>` : 'mesmo canal do painel'}`,
-        `**Estatísticas:** ${stats.startsRequested ?? 0} solicitações • ${stats.startsCompleted ?? 0} inícios confirmados pelo protocolo`,
+        `**Estatísticas:** ${stats.startsRequested ?? 0} pedidos • ${stats.startsCompleted ?? 0} inícios confirmados no protocolo`,
       ];
 
       await sendEphemeral(interaction, [
-        buildNotice({ tone: 'info', title: '📊 Informações do MVB', body: lines.join('\n') }),
+        buildNotice({ tone: 'info', title: '📊 Info do MVB', body: lines.join('\n') }),
       ]);
       return;
     }
 
-    logger.warn(`Subcomando desconhecido em /painel: ${subcommand}`);
+    logger.warn(`Subcomando que não conheço em /painel: ${subcommand}`);
   },
 };

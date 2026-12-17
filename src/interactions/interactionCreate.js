@@ -26,8 +26,8 @@ export function registerInteractionHandler(client, services) {
             await sendEphemeral(interaction, [
               buildNotice({
                 tone: 'neutral',
-                title: '⏳ Calma lá!',
-                body: `Aguarde **${(remaining / 1000).toFixed(1)}s** para usar \`/${interaction.commandName}\` novamente.`,
+                title: '⏳ Calma lá, apressado!',
+                body: `Espera **${(remaining / 1000).toFixed(1)}s** pra usar \`/${interaction.commandName}\` de novo.`,
               }),
             ]);
             return;
@@ -46,7 +46,7 @@ export function registerInteractionHandler(client, services) {
       const scope = interaction.isChatInputCommand?.()
         ? `/${interaction.commandName}`
         : `botão:${interaction.customId ?? '?'}`;
-      services.logger.error(`Erro em ${scope}: ${error?.stack ?? error}`);
+      services.logger.error(`Deu ruim em ${scope}: ${error?.stack ?? error}`);
       await replyError(interaction, error, services);
     }
   });
@@ -59,7 +59,7 @@ async function replyError(interaction, error, services) {
       await sendEphemeral(interaction, [
         buildNotice({
           tone: error.tone ?? 'danger',
-          title: '⚠️ Não foi possível concluir',
+          title: '⚠️ Não deu pra concluir',
           body: error.message,
           hints: error.hint ? [error.hint] : [],
         }),
@@ -68,6 +68,6 @@ async function replyError(interaction, error, services) {
     }
     await sendEphemeral(interaction, [unexpectedNotice(error, services.logger)]);
   } catch (replyFailure) {
-    services.logger.warn(`Não foi possível responder ao erro da interação: ${replyFailure?.message ?? replyFailure}`);
+    services.logger.warn(`Não consegui responder ao erro da interação: ${replyFailure?.message ?? replyFailure}`);
   }
 }

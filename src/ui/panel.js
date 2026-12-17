@@ -60,7 +60,7 @@ function progressBar(current, max) {
 
 function buildStatusContent({ snapshot, request, state, config, theme }) {
   const lines = [];
-  lines.push(`### ${theme.emoji} STATUS DO SERVIDOR`);
+  lines.push(`### ${theme.emoji} RADAR DO SERVIDOR`);
   lines.push(`**Servidor:** ${config.server.name}`);
   lines.push(`**Status:** ${theme.emoji} ${theme.label}`);
 
@@ -91,30 +91,30 @@ function buildStatusContent({ snapshot, request, state, config, theme }) {
 
   if (state === STATES.OFFLINE) {
     lines.push('');
-    lines.push('-# O servidor está desligado. Use **Iniciar servidor** para registrar uma solicitação de inicialização.');
+    lines.push('-# O servidor tá dormindo 😴. Clica em **Iniciar servidor** que eu acordo ele pra galera.');
   } else if (state === STATES.UNKNOWN) {
     lines.push('');
     const code = plainText(snapshot?.error?.code ?? 'SEM_RESPOSTA', 32);
-    lines.push(`-# ⚠️ Falha de conexão na consulta (\`${code}\`). Isso **não comprova** que o servidor está offline — uma nova verificação ocorrerá automaticamente.`);
+    lines.push(`-# ⚠️ Deu ruim na consulta (\`${code}\`). Isso **não comprova** que o servidor caiu — já vou tentar de novo sozinho.`);
   } else if (state === STATES.STARTING && request) {
     lines.push('');
     lines.push(`**Solicitado por:** <@${request.requestedBy}> • ${discordTimestamp(request.requestedAt)}`);
     if (request.status === REQUEST_STATUS.PENDING) {
       if (request.autoStart) {
-        lines.push('**Confirmação:** 🤖 início automático em andamento (acionando a Aternos…)');
+        lines.push('**Confirmação:** 🤖 o robô tá mexendo na Aternos agora…');
       } else {
-        lines.push('**Confirmação:** 🟡 Aguardando um administrador confirmar no painel Aternos');
+        lines.push('**Confirmação:** 🟡 esperando algum admin confirmar no painel da Aternos');
       }
       lines.push(`**Expira:** ${discordTimestamp(request.expiresAt)} (${formatDuration(request.expiresAt - Date.now())})`);
-      lines.push('-# O bot só considerará o servidor iniciado depois que ele responder de verdade.');
+      lines.push('-# Só considero o servidor no ar quando ele responder de verdade no protocolo do Minecraft.');
     } else if (request.confirmedBy === 'auto') {
-      lines.push(`**Confirmação:** 🤖 início automático acionado em ${discordTimestamp(request.confirmedAt ?? request.requestedAt)}`);
-      lines.push('-# Aguardando o servidor Minecraft ficar disponível. O status muda para 🟢 automaticamente quando ele responder.');
+      lines.push(`**Confirmação:** 🤖 Aternos aceitou o pedido em ${discordTimestamp(request.confirmedAt ?? request.requestedAt)}`);
+      lines.push('-# Tô de olho: o status vira 🟢 sozinho assim que o servidor responder.');
     } else {
       lines.push(
         `**Confirmação:** ✅ <@${request.confirmedBy ?? request.requestedBy}> • ${discordTimestamp(request.confirmedAt ?? request.requestedAt)}`,
       );
-      lines.push('-# Aguardando o servidor Minecraft ficar disponível. O status muda para 🟢 automaticamente quando ele responder.');
+      lines.push('-# Tô de olho: o status vira 🟢 sozinho assim que o servidor responder.');
     }
   }
 
@@ -179,29 +179,29 @@ function requestContent(request, config) {
   const lines = [];
   if (request.status === REQUEST_STATUS.PENDING) {
     if (request.autoStart) {
-      lines.push('**🤖 Inicialização automática em andamento**');
+      lines.push('**🤖 O robô tá ligando o servidor pra você**');
       lines.push(
-        '-# O bot está acionando o painel da Aternos (anúncio + Iniciar). Quando a Aternos aceitar, a confirmação aparece aqui e o bot segue verificando até o Minecraft responder de verdade.',
+        '-# Tô passando pelo anúncio da Aternos e clicando em Iniciar. Quando a Aternos aceitar, a confirmação aparece aqui e eu sigo de olho até o Minecraft responder de verdade.',
       );
     } else {
-      lines.push('**⏳ Inicialização pendente de confirmação**');
+      lines.push('**⏳ Falta um admin ligar o servidor**');
       lines.push(
-        '-# 1. Abra o painel da Aternos e ligue o servidor manualmente.\n-# 2. Um administrador clica em **Confirmar início**.\n-# 3. O bot verifica o servidor de verdade e atualiza o painel para 🟢.',
+        '-# 1. Abre o painel da Aternos e liga o servidor na mão.\n-# 2. Um admin clica em **Confirmar início**.\n-# 3. Eu checo o servidor de verdade e troco o painel pra 🟢.',
       );
     }
   } else if (request.confirmedBy === 'auto') {
-    lines.push('**🟡 Inicialização em andamento**');
+    lines.push('**🟡 Tá quase! O servidor tá acordando**');
     lines.push(
-      '-# O bot acionou a Aternos automaticamente. Aguardando o servidor responder no protocolo do Minecraft — o painel não afirma que ele está online antes disso.',
+      '-# A Aternos já aceitou o pedido. Tô esperando o servidor responder no protocolo do Minecraft — só marco 🟢 quando ele responder de verdade.',
     );
   } else {
-    lines.push('**🟡 Inicialização em andamento**');
+    lines.push('**🟡 Tá quase! O servidor tá acordando**');
     lines.push(
-      '-# O início foi confirmado por um administrador. Aguardando o servidor responder no protocolo do Minecraft — o bot não afirma que ele está ligado antes disso.',
+      '-# Um admin confirmou o início. Tô esperando o servidor responder no protocolo do Minecraft — nada de dizer que tá ligado antes da hora.',
     );
   }
   if (!config.aternos.panelUrl) {
-    lines.push('-# Configure ATERNOS_PANEL_URL para exibir o botão de acesso ao painel da Aternos.');
+    lines.push('-# Configura ATERNOS_PANEL_URL pra aparecer o botão de acesso ao painel da Aternos.');
   }
   return lines.join('\n');
 }
@@ -230,7 +230,7 @@ export function buildPanelContainer({ snapshot, request, config, client, now = D
     new SectionBuilder()
       .addTextDisplayComponents(
         new TextDisplayBuilder().setContent(
-          `## ${EMOJI.city} MINECRAFT VIDA BOA\n*Central de gerenciamento do servidor Minecraft.*`,
+          `## ${EMOJI.city} MINECRAFT VIDA BOA\n*O QG da galera — bora jogar?*`,
         ),
       )
       .setThumbnailAccessory(buildThumbnail(config, client)),
@@ -254,7 +254,7 @@ export function buildPanelContainer({ snapshot, request, config, client, now = D
   // ── Central de controle ──────────────────────────────────────────────
   container.addTextDisplayComponents(
     new TextDisplayBuilder().setContent(
-      `### ${EMOJI.control} CENTRAL DE CONTROLE\n-# Clique nos botões abaixo. Apenas administradores podem confirmar ou cancelar um início.`,
+      `### ${EMOJI.control} CENTRAL DE CONTROLE\n-# Manda ver nos botões abaixo. Só admins conseguem confirmar ou cancelar um início.`,
     ),
   );
   container.addActionRowComponents(mainActionRow());
@@ -297,12 +297,12 @@ export function panelFingerprint(payload) {
 export function buildIpNoticeContent(config) {
   const host = plainText(config.server.host, 80);
   return {
-    title: `${EMOJI.copy} IP do servidor`,
+    title: `${EMOJI.copy} IP do servidor na mão`,
     body: [
       `**Endereço:** \`${host}\``,
       `**Porta:** \`${config.server.port}\``,
       `**Para conectar:** \`${host}:${config.server.port}\``,
     ].join('\n'),
-    hints: ['No Minecraft, use “Multijogador → Adicionar servidor” e cole o endereço acima.'],
+    hints: ['No Minecraft, vai em “Multijogador → Adicionar servidor” e cola isso aí.'],
   };
 }

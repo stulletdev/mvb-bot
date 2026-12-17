@@ -2,9 +2,10 @@
  * AternosService — início automático do servidor pela interface web da Aternos.
  *
  * Como funciona (e limites):
- *  - Abre o Chromium (Playwright) em segundo plano por padrão: a janela fica
- *    fora da tela (ATERNOS_WINDOW_MODE=offscreen), pois o anúncio recompensado
- *    não é liberado em modo headless.
+ *  - Abre o Chromium (Playwright). Testes mostraram que o anúncio recompensado
+ *    da Aternos só conclui com a janela na tela (ATERNOS_WINDOW_MODE=visible):
+ *    em headless e com a janela fora da tela (offscreen) o anúncio não foi
+ *    liberado. Os outros modos ficam disponíveis apenas para diagnóstico.
  *  - Faz login (se a sessão salva tiver expirado), abre a página do servidor,
  *    clica em "Iniciar", aguarda o anúncio ("Publicidade" -> Iniciar) e espera
  *    a Aternos aceitar o pedido real (`/ajax/server/start` com `success: true`).
@@ -198,12 +199,12 @@ export class AternosService {
       return Promise.reject(
         new AternosStartError(
           'DISABLED',
-          'Início automático desativado. Configure ATERNOS_USERNAME e ATERNOS_PASSWORD (e ATERNOS_AUTO_START=true) no .env.',
+          'Início automático desligado. Configura ATERNOS_USERNAME e ATERNOS_PASSWORD (e ATERNOS_AUTO_START=true) no .env.',
         ),
       );
     }
     if (this.#inflight) {
-      this.logger.debug(`Início automático já está em andamento; reaproveitando a execução atual (${reason}).`);
+      this.logger.debug(`Já tem início automático rolando; aproveitando a execução que já tá em andamento (${reason}).`);
       return this.#inflight;
     }
     this.#inflight = this.#run({ requestId, reason, signal }).finally(() => {
@@ -223,20 +224,20 @@ export class AternosService {
     if (!executablePath) {
       throw new AternosStartError(
         'NO_BROWSER',
-        'Nenhum navegador Chromium/Chrome/Edge encontrado. Instale o Chrome ou rode "npx playwright-core install chromium".',
+        'Não achei nenhum navegador Chromium/Chrome/Edge. Instala o Chrome ou roda "npx playwright-core install chromium".',
       );
     }
 
-    this.logger.info(`Abrindo o painel da Aternos (motivo: ${reason}${requestId ? `, solicitação ${requestId}` : ''})...`);
+    this.logger.info(`🌐 Abrindo o painel da Aternos (motivo: ${reason}${requestId ? `, pedido ${requestId}` : ''})...`);
     let browser = null;
     let context = null;
     try {
       const windowMode = settings.windowMode ?? (settings.headless ? 'headless' : 'visible');
       const headless = windowMode === 'headless';
       if (windowMode === 'offscreen') {
-        this.logger.info('Navegador em segundo plano: a janela fica fora da tela.');
+        this.logger.warn('⚠️ Janela fora da tela (offscreen): nos testes o anúncio da Aternos NÃO foi liberado; usa ATERNOS_WINDOW_MODE=visible.');
       } else if (headless) {
-        this.logger.warn('Navegador em modo headless: o anúncio recompensado da Aternos pode não ser liberado.');
+        this.logger.warn('⚠️ Navegador em modo headless: nos testes o anúncio da Aternos NÃO foi liberado; usa ATERNOS_WINDOW_MODE=visible.');
       }
       browser = await chromium.launch({
         headless,
@@ -276,12 +277,12 @@ export class AternosService {
 
       const panel = await this.#waitPanelReady(page, signal);
       if (panel.state === 'online') {
-        this.logger.info('Aternos já está com o servidor ligado; nada a clicar.');
+        this.logger.info('A Aternos já tá com o servidor ligado; não preciso clicar em nada.');
         return { status: 'online', via: 'panel' };
       }
       if (panel.state === 'starting') {
         const confirmed = await this.#clickConfirmIfNeeded(page);
-        this.logger.info(`Aternos já está iniciando o servidor${confirmed ? ' (fila confirmada)' : ''}; aguardando o Minecraft responder.`);
+        this.logger.info(`A Aternos já tá iniciando o servidor${confirmed ? ' (fila confirmada)' : ''}; esperando o Minecraft responder.`);
         return { status: 'starting', via: 'panel' };
       }
       if (panel.state !== 'offline') {
@@ -289,19 +290,19 @@ export class AternosService {
       }
 
       const result = await this.#clickStartAndWaitAccept(page, signal);
-      this.logger.info(`Aternos aceitou o início do servidor (via ${result.via}).`);
+      this.logger.info(`✅ A Aternos aceitou o início do servidor (via ${result.via}).`);
       await this.#dismissNotificationDialog(page, signal);
       return result;
     } catch (error) {
       if (error instanceof AternosStartError) throw error;
       const detail = String(error?.message ?? error).split('\n')[0].slice(0, 220);
-      throw new AternosStartError('BROWSER_ERROR', `Falha no navegador automático: ${detail}`);
+      throw new AternosStartError('BROWSER_ERROR', `O navegador automático deu ruim: ${detail}`);
     } finally {
       if (context) {
         try {
           await context.storageState({ path: this.sessionFile });
         } catch (error) {
-          this.logger.debug(`Não foi possível salvar a sessão da Aternos: ${error?.message ?? error}`);
+          this.logger.debug(`Não consegui salvar a sessão da Aternos: ${error?.message ?? error}`);
         }
       }
       if (browser) {
@@ -333,10 +334,10 @@ export class AternosService {
       if (!serverId) {
         throw new AternosStartError(
           'NO_SERVER',
-          'Nenhum servidor encontrado na conta Aternos. Configure ATERNOS_SERVER_ID no .env.',
+          'Não achei nenhum servidor na conta Aternos. Configura ATERNOS_SERVER_ID no .env.',
         );
       }
-      this.logger.info(`ID do servidor Aternos detectado: ${serverId}`);
+      this.logger.info(`🔎 ID do servidor Aternos detectado: ${serverId}`);
     }
 
     const serverUrl = `${ATERNOS_ORIGIN}/servers/${encodeURIComponent(serverId)}/`;
@@ -345,7 +346,7 @@ export class AternosService {
       await this.#loginIfNeeded(page);
       await page.goto(serverUrl, { waitUntil: 'domcontentloaded', timeout: 90_000 });
       if (isAternosLoginUrl(page.url())) {
-        throw new AternosStartError('LOGIN_FAILED', 'A sessão da Aternos expirou e o novo login não foi aceito.');
+        throw new AternosStartError('LOGIN_FAILED', 'A sessão da Aternos expirou e o login novo não foi aceito.');
       }
     }
   }
@@ -353,7 +354,7 @@ export class AternosService {
   async #loginIfNeeded(page) {
     if (!isAternosLoginUrl(page.url())) return false;
     const { username, password } = this.config.aternos;
-    this.logger.info('Sessão da Aternos expirada ou ausente; fazendo login...');
+    this.logger.info('🔐 Sessão da Aternos expirou ou nem existe; fazendo login...');
     try {
       await page.locator('input.username').waitFor({ state: 'visible', timeout: 30_000 });
       await page.locator('input.username').fill(username);
@@ -364,7 +365,7 @@ export class AternosService {
       ]);
       await page.waitForLoadState('domcontentloaded').catch(() => {});
     } catch (error) {
-      throw new AternosStartError('LOGIN_FAILED', `Não foi possível concluir o login na Aternos: ${String(error?.message ?? error).slice(0, 140)}`);
+      throw new AternosStartError('LOGIN_FAILED', `Não consegui concluir o login na Aternos: ${String(error?.message ?? error).slice(0, 140)}`);
     }
     if (isAternosLoginUrl(page.url())) {
       const alert = await page
@@ -372,10 +373,10 @@ export class AternosService {
         .catch(() => '');
       throw new AternosStartError(
         'LOGIN_FAILED',
-        `Login na Aternos não foi aceito${alert ? ` (${alert})` : ''}. Verifique ATERNOS_USERNAME/ATERNOS_PASSWORD.`,
+        `Login na Aternos não foi aceito${alert ? ` (${alert})` : ''}. Confere ATERNOS_USERNAME/ATERNOS_PASSWORD.`,
       );
     }
-    this.logger.info('Login na Aternos realizado com sucesso.');
+    this.logger.info('✅ Login na Aternos feito com sucesso.');
     return true;
   }
 
@@ -421,7 +422,7 @@ export class AternosService {
     const start = page.locator('#start');
     await start.waitFor({ state: 'visible', timeout: 10_000 });
     await start.click({ timeout: 15_000 });
-    this.logger.info('Aternos: "Iniciar" clicado; aguardando o anúncio e o aceite do servidor...');
+    this.logger.info('🖱️ Aternos: cliquei em "Iniciar"; esperando o anúncio e o aceite do servidor...');
 
     let responseResult = null;
     const onResponse = async (response) => {
@@ -455,7 +456,7 @@ export class AternosService {
           if (clicked === 'ad') {
             adClicks += 1;
             lastAdClickAt = Date.now();
-            this.logger.info(`Aternos: anúncio em andamento (tentativa ${adClicks}); aguardando terminar...`);
+            this.logger.info(`📺 Aternos: anúncio rolando (tentativa ${adClicks}); esperando terminar...`);
           } else if (clicked) {
             lastAdClickAt = Date.now();
           }
@@ -480,7 +481,7 @@ export class AternosService {
         if (Date.now() - lastLogAt >= 15_000) {
           lastLogAt = Date.now();
           const elapsed = Math.round((Date.now() - (deadline - timeoutMs)) / 1000);
-          this.logger.info(`Aternos: aguardando o anúncio/aceite do início (${elapsed}s)...`);
+          this.logger.info(`⏳ Aternos: ainda esperando o anúncio/aceite do início (${elapsed}s)...`);
         }
 
         await abortableSleep(POLL_MS, signal);
@@ -489,7 +490,7 @@ export class AternosService {
       if (!responseResult) {
         throw new AternosStartError(
           'TIMEOUT',
-          `Tempo esgotado (${Math.round(timeoutMs / 1000)}s) aguardando a Aternos aceitar o início depois do anúncio.`,
+          `Tempo esgotado (${Math.round(timeoutMs / 1000)}s) esperando a Aternos aceitar o início depois do anúncio.`,
         );
       }
 

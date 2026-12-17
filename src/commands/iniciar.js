@@ -6,7 +6,7 @@ import { startOutcomeNotice } from '../ui/outcomes.js';
 export default {
   data: new SlashCommandBuilder()
     .setName('iniciar')
-    .setDescription('Solicita a inicialização do servidor Minecraft Vida Boa.')
+    .setDescription('Chama o servidor Minecraft Vida Boa pra jogar.')
     .setDMPermission(false),
 
   async execute({ interaction, services }) {
@@ -18,7 +18,7 @@ export default {
     // Mantém o painel coerente com a nova solicitação (sem duplicar mensagens).
     if (['requested', 'starting', 'online'].includes(result.outcome)) {
       await panelService.refresh({ force: true, reason: `comando:iniciar:${result.outcome}` }).catch((error) => {
-        logger.warn(`Falha ao atualizar o painel após /iniciar: ${error?.message ?? error}`);
+        logger.warn(`Deu ruim ao atualizar o painel depois do /iniciar: ${error?.message ?? error}`);
       });
     }
 

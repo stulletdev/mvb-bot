@@ -119,7 +119,7 @@ export class StatusService extends EventEmitter {
       });
     } catch (error) {
       // Camada extra de segurança: nunca derrubar o bot por falha de consulta.
-      this.logger.error(`Erro inesperado na consulta: ${error?.stack ?? error}`);
+      this.logger.error(`Deu ruim na consulta (inesperado): ${error?.stack ?? error}`);
       next = {
         state: 'unknown',
         online: false,
@@ -153,12 +153,12 @@ export class StatusService extends EventEmitter {
     const changed = snapshotChanged(previous, next);
     const summary =
       next.state === 'online'
-        ? `online (${next.players ?? 0}/${next.maxPlayers ?? 0})`
+        ? `🟢 online (${next.players ?? 0}/${next.maxPlayers ?? 0})`
         : next.state === 'offline'
-          ? `offline (${next.error?.code ?? 'sem código'})`
-          : `sem resposta (${next.error?.code ?? 'sem código'})`;
+          ? `🔴 offline (${next.error?.code ?? 'sem código'})`
+          : `⚠️ sem resposta (${next.error?.code ?? 'sem código'})`;
     this.logger.info(
-      `Consulta [${reason}] em ${Date.now() - startedAt}ms → ${summary}${changed ? ' • mudança detectada' : ''}`,
+      `Consulta [${reason}] em ${Date.now() - startedAt}ms → ${summary}${changed ? ' • olha, mudou!' : ''}`,
     );
 
     this.emit('update', { snapshot: next, previous, changed, reason });
@@ -169,7 +169,7 @@ export class StatusService extends EventEmitter {
     if (!this.#stopped) return;
     this.#stopped = false;
     this.logger.info(
-      `Monitoramento iniciado (${this.config.server.host}:${this.config.server.port}) — intervalo ${Math.round(this.config.timing.pollIntervalMs / 1000)}s`,
+      `👀 De olho no servidor (${this.config.server.host}:${this.config.server.port}) — checando a cada ${Math.round(this.config.timing.pollIntervalMs / 1000)}s`,
     );
     void this.#tick('inicial');
   }
@@ -187,7 +187,7 @@ export class StatusService extends EventEmitter {
     try {
       await this.query({ force: true, reason });
     } catch (error) {
-      this.logger.error(`Falha no ciclo de monitoramento: ${error?.message ?? error}`);
+      this.logger.error(`Deu ruim no ciclo de monitoramento: ${error?.message ?? error}`);
     }
     if (this.#stopped) return;
     const delay = this.fastPolling

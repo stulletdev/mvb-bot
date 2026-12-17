@@ -282,9 +282,9 @@ Estrutura real gerada (tudo dentro de **um único** `ContainerBuilder`):
 
 1. **Clique em 🟢 Iniciar servidor** (ou `/iniciar`).
 2. O bot faz uma **consulta real** ao protocolo do Minecraft (ignorando cache).
-   - **Online** → responde efemeramente: `🟢 O servidor já está ligado! Entre e aproveite.`
-   - **Falha de conexão / sem resposta** → avisa que não foi possível confirmar; **não** cria solicitação.
-   - **Offline comprovado e já existe solicitação ativa** → `⏳ O servidor já está sendo iniciado. Aguarde!`
+   - **Online** → responde efemeramente: `🟢 Já tá ligado! Entra aí e vem jogar.`
+   - **Falha de conexão / sem resposta** → avisa que não deu pra confirmar; **não** cria pedido.
+   - **Offline comprovado e já existe pedido ativo** → `⏳ Calma que já tá ligando! Aguarda aí.`
 3. **Offline comprovado e sem solicitação** → cria uma solicitação **pendente** e edita o painel para 🟡 Iniciando (nenhuma mensagem nova é enviada por padrão).
 
 ### 🤖 Modo automático (quando `ATERNOS_USERNAME` e `ATERNOS_PASSWORD` estão preenchidos)
@@ -403,14 +403,14 @@ O `npm run check` valida a árvore de componentes V2 gerada (tipos 17/9/10/11/14
 | Sintoma | Causa provável / solução |
 |---|---|
 | `DISCORD_TOKEN ausente` | Preencha o `.env` (o `start.bat` abre o arquivo para você). |
-| `Falha ao conectar no Discord: An invalid token was provided` | Token incorreto/expirado. Gere outro em **Bot → Reset Token**. |
+| `Não deu pra conectar no Discord: An invalid token was provided` | Token incorreto/expirado. Gere outro em **Bot → Reset Token**. |
 | Comandos não aparecem | Defina `DISCORD_GUILD_ID` para registro instantâneo ou aguarde a propagação global (até 1h). Rode `npm run deploy`. |
 | `Missing Access` / `Missing Permissions` | O bot precisa de **Ver canal**, **Enviar mensagens** e **Ler histórico** no canal do painel; e o cargo do bot deve ficar acima dos cargos mencionados. |
 | Painel não é editado e é recriado | A mensagem foi apagada ou o bot foi expulso/readicionado. Use `/painel publicar` para reavaliar. |
 | Status sempre ⚠️ Sem resposta | Rede/DNS do host bloqueando a porta, ou timeout baixo. Aumente `MC_TIMEOUT_MS` e `MC_QUERY_RETRIES`. Isso é diferente de 🔴 Offline. |
 | Servidor demora a aparecer como 🟢 | O servidor Aternos realmente leva tempo para iniciar. O bot verifica a cada `FAST_POLL_INTERVAL_MS` e só anuncia quando o protocolo responde. |
 | Botão “Confirmar início” nega acesso | Você precisa de **Gerenciar Servidor**, do cargo `ADMIN_ROLE_ID` ou estar em `OWNER_IDS`. |
-| Início automático não acontece / usa fluxo manual | Verifique no log se aparece `Início automático da Aternos ATIVO`. Sem `ATERNOS_USERNAME`/`ATERNOS_PASSWORD` (ou com `ATERNOS_AUTO_START=false`), ele fica desligado de propósito. |
+| Início automático não acontece / usa fluxo manual | Verifique no log se aparece `Início automático da Aternos ligadão`. Sem `ATERNOS_USERNAME`/`ATERNOS_PASSWORD` (ou com `ATERNOS_AUTO_START=false`), ele fica desligado de propósito. |
 | `Nenhum navegador Chromium/Chrome/Edge encontrado` | Instale o Chrome ou o Edge, ou rode `npx playwright-core install chromium`, ou defina `ATERNOS_BROWSER_PATH`. |
 | `Login na Aternos não foi aceito` | Usuário/senha incorretos ou conta com **2FA** (não suportado). Corrija o `.env`, apague `data/aternos-session.json` e tente de novo. |
 | `Tempo esgotado ... aguardando a Aternos aceitar o início` | O anúncio não terminou, a janela foi fechada/ficou fora da tela ou atrás de outra, ou a Aternos mudou o fluxo. Use `ATERNOS_WINDOW_MODE=visible` (padrão) e mantenha a janela aberta; aumente `ATERNOS_START_TIMEOUT_MS` se a rede for lenta. Os modos `offscreen` e `headless` **não** liberam o anúncio nos testes. |

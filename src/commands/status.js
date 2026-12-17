@@ -9,7 +9,7 @@ import { discordTimestamp } from '../utils/time.js';
 export default {
   data: new SlashCommandBuilder()
     .setName('status')
-    .setDescription('Consulta o status real do servidor Minecraft neste instante.')
+    .setDescription('Dá uma espiada ao vivo no servidor Minecraft.')
     .setDMPermission(false),
 
   async execute({ interaction, services }) {
@@ -19,18 +19,18 @@ export default {
     const snapshot = await statusService.query({ force: true, reason: 'comando:status' });
     const { content } = describeStatus(snapshot, config);
 
-    const hints = ['Consulta real ao protocolo do Minecraft feita agora.'];
+    const hints = ['Consultei o protocolo do Minecraft agorinha.'];
     const request = store.state.startRequest;
     if (isRequestActive(request)) {
       hints.unshift(
         request.status === REQUEST_STATUS.CONFIRMED
-          ? `🟡 Inicialização confirmada — aguardando o servidor responder (prazo ${discordTimestamp(request.expiresAt)}).`
-          : `🟡 Inicialização pendente de confirmação por um administrador (expira ${discordTimestamp(request.expiresAt)}).`,
+          ? `🟡 Início confirmado — tô esperando o servidor responder (prazo ${discordTimestamp(request.expiresAt)}).`
+          : `🟡 Pedido esperando algum admin confirmar (expira ${discordTimestamp(request.expiresAt)}).`,
       );
     }
 
     await sendEphemeral(interaction, [
-      buildNotice({ tone: 'info', title: '📡 Status do servidor', body: content, hints }),
+      buildNotice({ tone: 'info', title: '📡 Status na real', body: content, hints }),
     ]);
   },
 };

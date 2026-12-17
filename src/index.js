@@ -33,16 +33,16 @@ function updatePresence(client, snapshot, request) {
     let detail;
     switch (state) {
       case STATES.ONLINE:
-        detail = `Servidor online • ${snapshot?.players ?? 0}/${max} jogadores`;
+        detail = `🟢 online • ${snapshot?.players ?? 0}/${max} na área`;
         break;
       case STATES.STARTING:
-        detail = 'Servidor iniciando...';
+        detail = '🟡 acordando o servidor...';
         break;
       case STATES.OFFLINE:
-        detail = 'Servidor offline';
+        detail = '🔴 dormindo (offline)';
         break;
       default:
-        detail = 'Sem resposta do servidor';
+        detail = '⚠️ sem sinal do servidor';
     }
     client.user.setPresence({
       status: state === STATES.ONLINE ? 'online' : 'idle',
@@ -70,7 +70,7 @@ async function processStatusUpdate(payload, services) {
       await panelService
         .refresh({ snapshot, force: payload.changed, reason: `auto:${payload.reason}` })
         .catch((error) => {
-          logger.warn(`Falha ao atualizar o painel automaticamente: ${error?.message ?? error}`);
+          logger.warn(`Deu ruim ao atualizar o painel sozinho: ${error?.message ?? error}`);
         });
     }
   }
@@ -94,10 +94,10 @@ async function main() {
   const announcer = new Announcer({ client, config: activeConfig, store, logger });
   const aternos = new AternosService({ config: activeConfig, logger });
   if (aternos.enabled) {
-    logger.info(`Início automático da Aternos ATIVO (servidor: ${activeConfig.aternos.serverId || 'detectado no login'}).`);
+    logger.info(`🤖 Início automático da Aternos ligadão (servidor: ${activeConfig.aternos.serverId || 'detecto no login'}).`);
   } else {
     logger.info(
-      'Início automático da Aternos desligado (preencha ATERNOS_USERNAME/ATERNOS_PASSWORD ou ative ATERNOS_AUTO_START); usando fluxo manual.',
+      '🤖 Início automático desligado (preenche ATERNOS_USERNAME/ATERNOS_PASSWORD ou liga ATERNOS_AUTO_START); vou de fluxo manual.',
     );
   }
   const startFlow = new StartFlow({
@@ -129,45 +129,45 @@ async function main() {
   // Rede de segurança: encerra solicitações vencidas mesmo sem novas consultas.
   const sweepTimer = setInterval(() => {
     startFlow.sweepExpired().catch((error) => {
-      logger.warn(`Falha ao verificar prazos vencidos: ${error?.message ?? error}`);
+      logger.warn(`Deu ruim ao conferir os prazos: ${error?.message ?? error}`);
     });
   }, 15_000);
   sweepTimer.unref?.();
 
   statusService.on('update', (payload) => {
     processStatusUpdate(payload, services).catch((error) => {
-      logger.error(`Falha ao processar atualização de status: ${error?.stack ?? error}`);
+      logger.error(`Deu ruim ao processar a atualização de status: ${error?.stack ?? error}`);
     });
   });
 
-  client.on(Events.Error, (error) => logger.error(`Erro do cliente Discord: ${error?.message ?? error}`));
-  client.on(Events.Warn, (message) => logger.warn(`Aviso do cliente Discord: ${message}`));
+  client.on(Events.Error, (error) => logger.error(`💥 Erro no cliente Discord: ${error?.message ?? error}`));
+  client.on(Events.Warn, (message) => logger.warn(`⚠️ Aviso do cliente Discord: ${message}`));
   client.on(Events.ShardDisconnect, (event, id) =>
-    logger.warn(`Gateway desconectado (shard ${id}, código ${event?.code ?? '?'}).`),
+    logger.warn(`🔌 Gateway desconectou (shard ${id}, código ${event?.code ?? '?'}).`),
   );
-  client.on(Events.ShardReconnect, (_event, id) => logger.info(`Reconectando ao gateway (shard ${id})...`));
+  client.on(Events.ShardReconnect, (_event, id) => logger.info(`🔄 Voltando pro gateway (shard ${id})...`));
 
   client.once(Events.ClientReady, async (readyClient) => {
-    logger.info(`Conectado como ${readyClient.user.tag} (${readyClient.user.id}).`);
+    logger.info(`✅ Conectado como ${readyClient.user.tag} (${readyClient.user.id}) — bora cuidar do servidor!`);
 
     if (activeConfig.discord.autoDeploy) {
       try {
         await registerCommands({ client: readyClient, config: activeConfig, registry, logger });
       } catch (error) {
-        logger.error(`Falha ao registrar comandos: ${error?.message ?? error}`);
+        logger.error(`Deu ruim ao registrar os comandos: ${error?.message ?? error}`);
       }
     }
 
     try {
       await startFlow.resumeAfterRestart();
     } catch (error) {
-      logger.error(`Falha ao retomar solicitações: ${error?.message ?? error}`);
+      logger.error(`Deu ruim ao retomar os pedidos: ${error?.message ?? error}`);
     }
 
     try {
       await panelService.ensureOnReady();
     } catch (error) {
-      logger.error(`Falha ao preparar o painel: ${error?.message ?? error}`);
+      logger.error(`Deu ruim ao preparar o painel: ${error?.message ?? error}`);
     }
 
     updatePresence(readyClient, statusService.snapshot, startFlow.activeRequest);
@@ -185,7 +185,7 @@ async function main() {
   const shutdown = async (signal) => {
     if (shuttingDown) return;
     shuttingDown = true;
-    logger.info(`Recebido ${signal}. Encerrando com segurança...`);
+    logger.info(`👋 Recebi ${signal}. Fechando a porta com segurança...`);
     statusService.stop();
     startFlow.shutdown();
     clearInterval(sweepTimer);
@@ -207,8 +207,8 @@ async function main() {
   try {
     await client.login(activeConfig.discord.token);
   } catch (error) {
-    logger.error(`Falha ao conectar no Discord: ${error?.message ?? error}`);
-    logger.error('Verifique DISCORD_TOKEN no arquivo .env e se o bot está com acesso ao servidor.');
+    logger.error(`💥 Não deu pra conectar no Discord: ${error?.message ?? error}`);
+    logger.error('Confere o DISCORD_TOKEN no .env e se o bot tá com acesso ao servidor.');
     process.exit(1);
   }
 }
@@ -216,6 +216,6 @@ async function main() {
 main().catch((error) => {
   // Normalmente erro de configuração (ex.: token ausente).
   // eslint-disable-next-line no-console
-  console.error(`\n[mvb] Não foi possível iniciar: ${error?.message ?? error}\n`);
+  console.error(`\n[mvb] 😵 Não deu pra subir o bot: ${error?.message ?? error}\n`);
   process.exit(1);
 });

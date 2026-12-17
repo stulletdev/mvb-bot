@@ -49,7 +49,7 @@ export const NOTICE_COLORS = Object.freeze({
 export const BRAND = Object.freeze({
   name: 'Minecraft Vida Boa',
   short: 'MVB',
-  tagline: 'Divirta-se com seus amigos!',
+  tagline: 'Aqui é Vida Boa — bora jogar!',
 });
 
 /** Emojis do painel, centralizados para facilitar ajustes. */

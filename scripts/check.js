@@ -509,7 +509,7 @@ await test('Announcer envia avisos V2 com botões dentro do Container e mençõe
   assert.equal('embeds' in requested, false);
   assert.equal(containerOf(requested).type, 17);
   const requestedJson = JSON.stringify(containerOf(requested));
-  assert.match(requestedJson, /ainda não foi iniciado/);
+  assert.match(requestedJson, /ainda tá dormindo/);
   assert.match(requestedJson, /<@&777>/);
   assert.match(requestedJson, /<@888>/);
   const requestedButtons = walkComponents(requested.components).filter((entry) => entry.type === 2);
@@ -520,8 +520,8 @@ await test('Announcer envia avisos V2 com botões dentro do Container e mençõe
   // 2) Online / 3) Offline / 4) Encerrada: sem botões e sem pings
   for (const [index, expected] of [
     [1, /Servidor online/],
-    [2, /Servidor offline/],
-    [3, /cancelada/],
+    [2, /servidor offline/],
+    [3, /cancelado/],
   ]) {
     const payload = sent[index];
     assert.equal(payload.flags, MessageFlags.IsComponentsV2);
@@ -645,7 +645,7 @@ await test('Iniciar com servidor online responde "já está ligado" e não cria 
   const result = await h.flow.requestStart({ user: userA });
   assert.equal(result.outcome, 'online');
   const notice = startOutcomeNotice(result, h.config);
-  assert.match(notice.title, /O servidor já está ligado! Entre e aproveite\./);
+  assert.match(notice.title, /Já tá ligado! Entra aí e vem jogar\./);
   assert.equal(h.store.state.startRequest, null);
   assert.equal(h.calls.notifyRequested.length, 0);
 });
@@ -670,7 +670,7 @@ await test('Cliques simultâneos: apenas uma solicitação é criada e o segundo
   assert.equal(h.store.state.startRequest.status, REQUEST_STATUS.PENDING);
   assert.equal(h.calls.notifyRequested.length, 1);
   const notice = startOutcomeNotice(second, h.config);
-  assert.match(notice.title, /O servidor já está sendo iniciado\. Aguarde!/);
+  assert.match(notice.title, /Calma que já tá ligando! Aguarda aí\./);
   // Ainda não pode afirmar que está online
   assert.equal(h.calls.notifyOnline.length, 0);
   assert.equal(h.store.state.stats.startsCompleted, 0);
@@ -815,7 +815,7 @@ await test('Painel no modo automático não pede confirmação manual e não pub
   const payload = buildPanelPayload({ snapshot: offlineSnapshot(), request, config: baseConfig, client: fakeClient });
   const json = JSON.stringify(payload);
   assert.equal(payload.components[0].toJSON().accent_color, THEME.starting.color);
-  assert.match(json, /automática/i);
+  assert.match(json, /robô tá ligando/i);
   assert.equal(json.includes(BUTTON_IDS.CONFIRM), false, 'Confirmar não deve aparecer no modo automático');
   assert.equal(json.includes(BUTTON_IDS.CANCEL), true);
   const buttons = walkComponents(payload.components).filter((entry) => entry.type === 2);
@@ -882,7 +882,7 @@ await test('Início automático: Aternos aceita → confirmado sozinho, online s
 
   // Aviso de "pedido registrado" no modo automático não fala em admin confirmar
   const notice = startOutcomeNotice(result, h.config);
-  assert.match(notice.title, /Inicialização automática acionada/);
+  assert.match(notice.title, /Deixei o robô ligando o servidor pra você/);
   assert.equal(h.calls.notifyOnline.length, 0);
 
   resolveStart({ status: 'accepted', via: 'server-start' });

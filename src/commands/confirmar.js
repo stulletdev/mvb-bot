@@ -7,7 +7,7 @@ import { ensureAdmin } from '../ui/guards.js';
 export default {
   data: new SlashCommandBuilder()
     .setName('confirmar')
-    .setDescription('Confirma que o servidor foi ligado no painel da Aternos (administradores).')
+    .setDescription('Avisa que você já ligou o servidor no painel da Aternos (admins).')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .setDMPermission(false),
 
@@ -20,7 +20,7 @@ export default {
 
     if (['confirmed', 'expired'].includes(result.outcome)) {
       await panelService.refresh({ force: true, reason: `comando:confirmar:${result.outcome}` }).catch((error) => {
-        logger.warn(`Falha ao atualizar o painel após /confirmar: ${error?.message ?? error}`);
+        logger.warn(`Deu ruim ao atualizar o painel depois do /confirmar: ${error?.message ?? error}`);
       });
     }
 

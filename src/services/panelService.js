@@ -47,7 +47,7 @@ export class PanelService {
   async resolveChannel(channelId) {
     if (!channelId) {
       throw new UserError(
-        'Nenhum canal de painel configurado. Use `/painel publicar canal:#canal` ou defina `PANEL_CHANNEL_ID` no `.env`.',
+        'Nenhum canal de painel configurado. Usa `/painel publicar canal:#canal` ou define `PANEL_CHANNEL_ID` no `.env`.',
         { tone: 'warning' },
       );
     }
@@ -59,12 +59,12 @@ export class PanelService {
     }
     if (!channel) {
       throw new UserError(
-        `Não encontrei o canal \`${channelId}\`. Verifique se o bot está no servidor e se o ID está correto.`,
+        `Não achei o canal \`${channelId}\`. Confere se o bot tá no servidor e se o ID tá certinho.`,
         { tone: 'danger' },
       );
     }
     if (!channel.isTextBased?.() || channel.isDMBased?.()) {
-      throw new UserError('O canal do painel precisa ser um canal de texto de um servidor.', { tone: 'danger' });
+      throw new UserError('O painel só funciona num canal de texto de um servidor.', { tone: 'danger' });
     }
     const me = channel.guild?.members?.me ?? null;
     if (me) {
@@ -74,7 +74,7 @@ export class PanelService {
       );
       if (missing.length > 0) {
         throw new UserError(
-          'O bot não tem permissão para ver/enviar mensagens nesse canal. Conceda **Ver canal** e **Enviar mensagens**.',
+          'Tô sem permissão pra ver ou mandar mensagem nesse canal. Me dá **Ver canal** e **Enviar mensagens**.',
           { tone: 'danger' },
         );
       }
@@ -96,7 +96,7 @@ export class PanelService {
     try {
       const message = await channel.messages.fetch(messageId);
       if (message.author?.id !== this.client.user?.id) {
-        this.logger.warn(`Mensagem ${messageId} não pertence ao bot; será substituída.`);
+        this.logger.warn(`A mensagem ${messageId} não é minha; vou substituir ela.`);
         return null;
       }
       return message;
@@ -116,7 +116,7 @@ export class PanelService {
       if (message) await message.delete();
     } catch (error) {
       if (!isUnknownMessage(error) && error?.code !== 10008 && error?.code !== 10003) {
-        this.logger.warn(`Não foi possível apagar o painel antigo: ${error?.message ?? error}`);
+        this.logger.warn(`Não consegui apagar o painel antigo: ${error?.message ?? error}`);
       }
     }
   }
@@ -128,12 +128,12 @@ export class PanelService {
     } catch (error) {
       if (isMissingAccess(error)) {
         throw new UserError(
-          'Sem permissão para enviar o painel nesse canal. Verifique as permissões do bot.',
+          'Tô sem permissão pra mandar o painel nesse canal. Confere as permissões do bot.',
           { tone: 'danger' },
         );
       }
       if (isUnknownChannel(error)) {
-        throw new UserError('O canal configurado não existe mais. Publique o painel novamente.', { tone: 'danger' });
+        throw new UserError('O canal configurado não existe mais. Publica o painel de novo.', { tone: 'danger' });
       }
       throw error;
     }
@@ -171,7 +171,7 @@ export class PanelService {
 
       if (existing) {
         const edited = await this.#editMessage(existing, payload, { reason });
-        this.logger.info(`Painel existente atualizado (${edited.id}) [${reason}]`);
+        this.logger.info(`📝 Painel atualizado no mesmo lugar (${edited.id}) [${reason}]`);
         return { created: false, edited: true, message: edited, channel };
       }
 
@@ -187,7 +187,7 @@ export class PanelService {
       }
 
       const message = await this.#sendNew(channel, payload, { guildId: channel.guildId, actorId });
-      this.logger.info(`Painel publicado em #${channel.name ?? channel.id} (${message.id}) [${reason}]`);
+      this.logger.info(`🖼️ Painel publicado em #${channel.name ?? channel.id} (${message.id}) [${reason}]`);
       return { created: true, edited: false, message, channel };
     });
   }
@@ -216,7 +216,7 @@ export class PanelService {
       const existing = await this.#fetchMessage(channel, this.panel.messageId);
 
       if (!existing) {
-        this.logger.warn('Mensagem do painel não encontrada; recriando no mesmo canal.');
+        this.logger.warn('Sumiram com a mensagem do painel; vou recriar ela no mesmo canal.');
         const message = await this.#sendNew(channel, payload, { guildId: channel.guildId });
         this.#recreations += 1;
         return { updated: true, recreated: true, message, channel };
@@ -238,7 +238,7 @@ export class PanelService {
       this.#lastFingerprint = fingerprint;
       this.#lastEditAt = now;
       this.#edits += 1;
-      this.logger.debug(`Painel editado (${edited.id}) [${reason}]`);
+      this.logger.debug(`✏️ Painel editado (${edited.id}) [${reason}]`);
       return edited;
     } catch (error) {
       if (isUnknownMessage(error) || error?.code === 10008) {
@@ -250,7 +250,7 @@ export class PanelService {
       }
       if (isMissingAccess(error)) {
         throw new UserError(
-          'Sem permissão para editar o painel. Verifique as permissões do bot no canal.',
+          'Tô sem permissão pra editar o painel. Confere as permissões do bot no canal.',
           { tone: 'danger' },
         );
       }
@@ -292,7 +292,7 @@ export class PanelService {
             }
           }
         } catch (error) {
-          this.logger.warn(`Falha ao apagar mensagem do painel: ${error?.message ?? error}`);
+          this.logger.warn(`Não consegui apagar a mensagem do painel: ${error?.message ?? error}`);
         }
       }
       this.store.update((state) => {
@@ -313,12 +313,12 @@ export class PanelService {
       if (this.hasPanel) {
         const channel = await this.resolveChannel(this.panel.channelId).catch(() => null);
         if (!channel) {
-          this.logger.warn('Canal do painel persistido não está mais acessível. Use /painel publicar.');
+          this.logger.warn('O canal do painel salvo não tá mais acessível. Usa /painel publicar.');
           return null;
         }
         const existing = await this.#fetchMessage(channel, this.panel.messageId);
         if (!existing) {
-          this.logger.warn('Painel persistido não existe mais no Discord; recriando.');
+          this.logger.warn('O painel salvo não existe mais no Discord; vou recriar.');
         }
         const result = await this.refresh({ force: true, reason: 'boot' });
         return result?.message ?? null;
@@ -327,10 +327,10 @@ export class PanelService {
         const result = await this.publish({ channelId: this.config.panel.channelId, replace: false, reason: 'boot' });
         return result.message;
       }
-      this.logger.info('Nenhum painel configurado. Use /painel publicar para criar o painel.');
+      this.logger.info('Nenhum painel configurado ainda. Usa /painel publicar pra criar.');
       return null;
     } catch (error) {
-      this.logger.error(`Falha ao preparar o painel no boot: ${error?.message ?? error}`);
+      this.logger.error(`Deu ruim ao preparar o painel no boot: ${error?.message ?? error}`);
       return null;
     }
   }

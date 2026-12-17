@@ -47,13 +47,15 @@ const host = text(process.env.MC_HOST, 'minecraft-vida-boa.aternos.me');
 const port = integer(process.env.MC_PORT, 41547);
 
 // Como a janela do navegador automático deve aparecer:
-//  - offscreen: janela real, mas posicionada fora da tela (padrão; não atrapalha e o anúncio funciona);
-//  - visible: janela normal no centro da tela;
-//  - headless: sem janela nenhuma (o anúncio recompensado costuma NÃO ser liberado).
+//  - visible (padrão): janela real na tela — é o único modo em que o anúncio
+//    recompensado da Aternos terminou e liberou o início nos testes;
+//  - offscreen: janela real fora da tela (não aparece), mas o anúncio NÃO foi
+//    liberado nos testes — mantido apenas para diagnóstico;
+//  - headless: sem janela nenhuma (o anúncio também NÃO é liberado).
 const aternosWindowMode = (() => {
   const raw = text(process.env.ATERNOS_WINDOW_MODE, '').toLowerCase();
   if (['visible', 'offscreen', 'headless'].includes(raw)) return raw;
-  return flag(process.env.ATERNOS_HEADLESS, false) ? 'headless' : 'offscreen';
+  return flag(process.env.ATERNOS_HEADLESS, false) ? 'headless' : 'visible';
 })();
 
 export const config = Object.freeze({
@@ -80,7 +82,7 @@ export const config = Object.freeze({
     serverId: text(process.env.ATERNOS_SERVER_ID),
     windowMode: aternosWindowMode,
     headless: aternosWindowMode === 'headless',
-    muteAudio: flag(process.env.ATERNOS_MUTE_AUDIO, true),
+    muteAudio: flag(process.env.ATERNOS_MUTE_AUDIO, false),
     browserPath: text(process.env.ATERNOS_BROWSER_PATH),
     startTimeoutMs: integer(process.env.ATERNOS_START_TIMEOUT_MS, 240_000),
   },
@@ -113,11 +115,11 @@ export const config = Object.freeze({
 export function assertDiscordConfig() {
   if (!config.discord.token) {
     throw new Error(
-      'DISCORD_TOKEN ausente. Copie .env.example para .env e informe o token do bot.',
+      'DISCORD_TOKEN ausente! Copia .env.example pra .env e cola o token do bot aí.',
     );
   }
   if (!config.discord.clientId) {
-    throw new Error('DISCORD_CLIENT_ID ausente no arquivo .env.');
+    throw new Error('DISCORD_CLIENT_ID ausente no .env! Ele é o Application ID do bot.');
   }
   return config;
 }

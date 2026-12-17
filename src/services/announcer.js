@@ -46,7 +46,7 @@ export class Announcer {
       if (!channel?.isTextBased?.() || channel.isDMBased?.()) return null;
       return channel;
     } catch (error) {
-      this.logger.warn(`Canal de notificações inacessível (${channelId}): ${error?.message ?? error}`);
+      this.logger.warn(`Não consegui acessar o canal de avisos (${channelId}): ${error?.message ?? error}`);
       return null;
     }
   }
@@ -60,13 +60,13 @@ export class Announcer {
     }
     const channel = await this.#resolveChannel();
     if (!channel) {
-      this.logger.debug('Sem canal de notificações disponível; aviso ignorado.');
+      this.logger.debug('Sem canal de avisos disponível; ignorei o aviso.');
       return null;
     }
     try {
       return await channel.send(v2Message([container], { allowedMentions }));
     } catch (error) {
-      this.logger.warn(`Falha ao enviar aviso: ${error?.message ?? error}`);
+      this.logger.warn(`Não consegui mandar o aviso: ${error?.message ?? error}`);
       return null;
     }
   }
@@ -97,12 +97,12 @@ export class Announcer {
     const { config } = this;
     const container = new ContainerBuilder().setAccentColor(NOTICE_COLORS.warning);
     const lines = [
-      `### ${EMOJI.clock} Nova solicitação de inicialização`,
-      `**Solicitado por:** <@${request.requestedBy}> • ${discordTimestamp(request.requestedAt)}`,
+      `### ${EMOJI.clock} Alguém chamou o servidor pra jogar`,
+      `**Quem pediu:** <@${request.requestedBy}> • ${discordTimestamp(request.requestedAt)}`,
       `**Servidor:** ${config.server.name} — \`${plainText(config.server.host, 80)}:${config.server.port}\``,
-      '**Situação:** 🔴 Offline — **o servidor ainda não foi iniciado**.',
+      '**Situação:** 🔴 Offline — **o servidor ainda tá dormindo**.',
       '',
-      `-# 1. Abra o painel da Aternos e ligue o servidor manualmente.\n-# 2. Clique em **Confirmar início** (ou use \`/confirmar\`) para o bot começar a verificar.\n-# 3. O bot só anunciará o servidor como online quando ele responder de verdade.`,
+      `-# 1. Abre o painel da Aternos e liga o servidor na mão.\n-# 2. Clica em **Confirmar início** (ou manda \`/confirmar\`) que eu começo a verificar.\n-# 3. Só solto o 🟢 online quando o servidor responder de verdade.`,
       `**Expira:** ${discordTimestamp(request.expiresAt)}`,
     ];
     const ping = this.#mentionLine();
@@ -145,13 +145,13 @@ export class Announcer {
     const theme = THEME.online;
     const max = snapshot.maxPlayers || config.server.maxPlayersFallback;
     const lines = [
-      `### ${theme.emoji} Servidor online!`,
-      `**${config.server.name}** está disponível e respondendo.`,
+      `### ${theme.emoji} Tá no ar! Servidor online`,
+      `**${config.server.name}** tá de portas abertas e respondendo.`,
       `**Jogadores:** ${snapshot.players ?? 0}/${max}`,
       `**Endereço:** \`${plainText(config.server.host, 80)}:${config.server.port}\``,
     ];
-    if (request?.requestedBy) lines.push(`**Solicitação de:** <@${request.requestedBy}>`);
-    lines.push(`-# Confirmado pelo protocolo do Minecraft em ${discordTimestamp(snapshot.checkedAt, 'f')}.`);
+    if (request?.requestedBy) lines.push(`**Pedido de:** <@${request.requestedBy}>`);
+    lines.push(`-# Confirmado no protocolo do Minecraft em ${discordTimestamp(snapshot.checkedAt, 'f')}.`);
 
     const container = new ContainerBuilder().setAccentColor(NOTICE_COLORS.success);
     container.addTextDisplayComponents(new TextDisplayBuilder().setContent(lines.join('\n')));
@@ -162,8 +162,8 @@ export class Announcer {
   async notifyOffline(snapshot) {
     const { config } = this;
     const lines = [
-      `### ${THEME.offline.emoji} Servidor offline`,
-      `**${config.server.name}** não está mais respondendo.`,
+      `### ${THEME.offline.emoji} Foi dormir: servidor offline`,
+      `**${config.server.name}** não tá mais respondendo.`,
       `**Endereço:** \`${plainText(config.server.host, 80)}:${config.server.port}\``,
       `-# Motivo informado pela conexão: \`${plainText(snapshot?.error?.code ?? 'OFFLINE', 32)}\` • ${discordTimestamp(snapshot.checkedAt, 'f')}.`,
     ];
@@ -176,25 +176,25 @@ export class Announcer {
   async notifyStartEnded({ request, outcome, actorId = null, note = '' }) {
     const { config } = this;
     const variants = {
-      cancelled: { emoji: EMOJI.cancel, title: 'Solicitação de inicialização cancelada', tone: NOTICE_COLORS.neutral },
-      expired: { emoji: EMOJI.clock, title: 'Solicitação de inicialização expirada', tone: NOTICE_COLORS.warning },
-      timeout: { emoji: EMOJI.clock, title: 'O servidor não ficou disponível a tempo', tone: NOTICE_COLORS.warning },
-      'auto-failed': { emoji: EMOJI.warning, title: 'O início automático pela Aternos não foi concluído', tone: NOTICE_COLORS.danger },
+      cancelled: { emoji: EMOJI.cancel, title: 'Pedido de início cancelado', tone: NOTICE_COLORS.neutral },
+      expired: { emoji: EMOJI.clock, title: 'O pedido de início expirou', tone: NOTICE_COLORS.warning },
+      timeout: { emoji: EMOJI.clock, title: 'O servidor demorou demais pra aparecer', tone: NOTICE_COLORS.warning },
+      'auto-failed': { emoji: EMOJI.warning, title: 'O início automático não foi concluído', tone: NOTICE_COLORS.danger },
     };
     const variant = variants[outcome] ?? variants.expired;
     const lines = [
       `### ${variant.emoji} ${variant.title}`,
       `**Servidor:** ${config.server.name}`,
-      `**Solicitado por:** <@${request.requestedBy}>`,
+      `**Quem pediu:** <@${request.requestedBy}>`,
     ];
-    if (actorId) lines.push(`**Cancelada por:** <@${actorId}>`);
+    if (actorId) lines.push(`**Cancelado por:** <@${actorId}>`);
     if (note) lines.push(`-# ${note}`);
     if (outcome === 'auto-failed') {
       lines.push(
-        '-# O servidor **não foi anunciado como online** e nenhuma nova tentativa automática será feita sozinha. Verifique o painel da Aternos e use **Iniciar servidor** novamente ou ligue manualmente.',
+        '-# O servidor **não foi anunciado como online** e não vou tentar de novo sozinho. Confere o painel da Aternos e usa **Iniciar servidor** de novo ou liga na mão.',
       );
     } else {
-      lines.push('-# O painel continua exibindo o status real do servidor.');
+      lines.push('-# O painel continua mostrando o status real do servidor.');
     }
 
     const container = new ContainerBuilder().setAccentColor(variant.tone);

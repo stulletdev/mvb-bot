@@ -31,10 +31,10 @@ export async function registerCommands({ client, config, registry, logger }) {
   if (config.discord.guildId) {
     const guild = await client.guilds.fetch(config.discord.guildId);
     await guild.commands.set(body);
-    logger.info(`Comandos registrados no servidor ${guild.id} (${body.length} comandos, efeito imediato).`);
+    logger.info(`⚡ ${body.length} comandos registrados no servidor ${guild.id} — já valendo na hora.`);
   } else {
     await client.application.commands.set(body);
-    logger.info(`Comandos globais registrados (${body.length} comandos; propagação pode levar até 1h).`);
+    logger.info(`⚡ ${body.length} comandos globais registrados (a propagação pode levar até 1h).`);
   }
   return body;
 }

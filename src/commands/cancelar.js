@@ -8,7 +8,7 @@ import { isAdminMember } from '../permissions.js';
 export default {
   data: new SlashCommandBuilder()
     .setName('cancelar')
-    .setDescription('Cancela a solicitação de inicialização em andamento.')
+    .setDescription('Cancela o pedido de inicialização que tá rolando.')
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
     .setDMPermission(false),
 
@@ -22,8 +22,8 @@ export default {
       await sendEphemeral(interaction, [
         buildNotice({
           tone: 'danger',
-          title: '🛡️ Acesso restrito',
-          body: 'Apenas administradores ou quem fez a solicitação podem cancelá-la.',
+          title: '🛡️ Área restrita',
+          body: 'Só admins ou quem fez o pedido podem cancelar.',
         }),
       ]);
       return;
@@ -34,7 +34,7 @@ export default {
 
     if (result.outcome === 'cancelled') {
       await panelService.refresh({ force: true, reason: 'comando:cancelar' }).catch((error) => {
-        logger.warn(`Falha ao atualizar o painel após /cancelar: ${error?.message ?? error}`);
+        logger.warn(`Deu ruim ao atualizar o painel depois do /cancelar: ${error?.message ?? error}`);
       });
     }
 

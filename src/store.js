@@ -65,15 +65,15 @@ export class Store {
       const raw = await fs.readFile(this.#file, 'utf8');
       const parsed = JSON.parse(raw);
       this.#state = this.#merge(createDefaultState(), parsed);
-      this.#logger.info(`Estado carregado de ${this.#file}`);
+      this.#logger.info(`📂 Estado carregado de ${this.#file}`);
     } catch (error) {
       if (error.code === 'ENOENT') {
-        this.#logger.info('Nenhum estado anterior encontrado. Criando um novo.');
+        this.#logger.info('📂 Nenhum estado anterior por aqui. Começando do zero.');
         await this.save({ immediate: true });
       } else {
         const backup = `${this.#file}.corrupt-${Date.now()}`;
         await fs.rename(this.#file, backup).catch(() => {});
-        this.#logger.error(`Estado inválido (${error.message}). Backup: ${backup}`);
+        this.#logger.error(`💥 Estado corrompido (${error.message}). Guardei um backup em: ${backup}`);
         this.#state = createDefaultState();
         await this.save({ immediate: true });
       }
@@ -119,7 +119,7 @@ export class Store {
         await fs.rename(tmp, this.#file);
       })
       .catch((error) => {
-        this.#logger.error(`Falha ao salvar estado: ${error.message}`);
+        this.#logger.error(`💥 Não consegui salvar o estado: ${error.message}`);
       });
     return this.#saveChain;
   }

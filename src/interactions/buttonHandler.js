@@ -29,14 +29,14 @@ export async function handleButton(interaction, services) {
     case BUTTON_IDS.CANCEL:
       return handleCancel(interaction, services);
     default:
-      services.logger.debug(`Botão não reconhecido: ${interaction.customId}`);
+      services.logger.debug(`Clique num botão que não conheço: ${interaction.customId}`);
       return undefined;
   }
 }
 
 async function refreshPanel(services, reason) {
   await services.panelService.refresh({ force: true, reason }).catch((error) => {
-    services.logger.warn(`Falha ao atualizar o painel (${reason}): ${error?.message ?? error}`);
+    services.logger.warn(`Deu ruim ao atualizar o painel (${reason}): ${error?.message ?? error}`);
   });
 }
 
@@ -50,7 +50,7 @@ async function handleStart(interaction, services) {
   if (['requested', 'starting', 'online'].includes(result.outcome)) {
     await refreshPanel(services, `botao:iniciar:${result.outcome}`);
   } else {
-    logger.info(`Clique em Iniciar de ${interaction.user.tag ?? interaction.user.id} → ${result.outcome}`);
+    logger.info(`${interaction.user.tag ?? interaction.user.id} clicou em Iniciar → ${result.outcome}`);
   }
 
   await sendEphemeral(interaction, [buildNotice(startOutcomeNotice(result, config))]);
@@ -122,8 +122,8 @@ async function handleCancel(interaction, services) {
     await sendEphemeral(interaction, [
       buildNotice({
         tone: 'danger',
-        title: '🛡️ Acesso restrito',
-        body: 'Apenas administradores ou quem fez a solicitação podem cancelá-la.',
+        title: '🛡️ Área restrita',
+        body: 'Só admins ou quem fez o pedido podem cancelar.',
       }),
     ]);
     return;

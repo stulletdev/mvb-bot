@@ -119,9 +119,9 @@ export class StartFlow {
       this.statusService.rescheduleSoon(900);
 
       if (autoStart) {
-        this.logger.info(`Solicitação ${request.id} criada por ${user.tag ?? user.id} (${source}); início automático acionado.`);
+        this.logger.info(`🤖 Pedido ${request.id} criado por ${user.tag ?? user.id} (${source}); o robô tá ligando o servidor.`);
       } else {
-        this.logger.info(`Solicitação ${request.id} criada por ${user.tag ?? user.id} (${source}); aguardando confirmação manual.`);
+        this.logger.info(`📝 Pedido ${request.id} criado por ${user.tag ?? user.id} (${source}); esperando confirmação de um admin.`);
       }
 
       // Modo manual: avisa os administradores sem travar a resposta ao usuário.
@@ -129,7 +129,7 @@ export class StartFlow {
       // recebe a resposta efêmera com o passo a passo do início automático.
       if (!autoStart) {
         this.announcer.notifyStartRequested(request).catch((error) => {
-          this.logger.warn(`Falha ao notificar administradores: ${error?.message ?? error}`);
+          this.logger.warn(`Não consegui avisar os admins: ${error?.message ?? error}`);
         });
       }
 
@@ -152,7 +152,7 @@ export class StartFlow {
       if (!isRequestActive(request)) {
         await this.#endRequest(request, {
           outcome: request.status === REQUEST_STATUS.CONFIRMED ? 'timeout' : 'expired',
-          note: 'O prazo da solicitação terminou.',
+          note: 'O prazo do pedido acabou.',
           actorId: user.id,
         });
         return { outcome: 'expired', request };
@@ -178,7 +178,7 @@ export class StartFlow {
 
       this.statusService.escalate(this.config.timing.startAvailabilityTtlMs);
       this.statusService.rescheduleSoon(600);
-      this.logger.info(`Solicitação ${updated.id} confirmada por ${user.tag ?? user.id}; aguardando o servidor responder.`);
+      this.logger.info(`✅ Pedido ${updated.id} confirmado por ${user.tag ?? user.id}; tô de olho esperando o servidor responder.`);
 
       return { outcome: 'confirmed', request: updated };
     });
@@ -192,10 +192,10 @@ export class StartFlow {
       const actorId = user.id;
       await this.#endRequest(request, {
         outcome: 'cancelled',
-        note: 'A solicitação foi cancelada antes de o servidor ficar disponível.',
+        note: 'Cancelaram o pedido antes de o servidor ficar disponível.',
         actorId,
       });
-      this.logger.info(`Solicitação ${request.id} cancelada por ${user.tag ?? user.id} (${source}).`);
+      this.logger.info(`✖️ Pedido ${request.id} cancelado por ${user.tag ?? user.id} (${source}).`);
       return { outcome: 'cancelled', request };
     });
   }
@@ -224,8 +224,8 @@ export class StartFlow {
             outcome: current.status === REQUEST_STATUS.CONFIRMED ? 'timeout' : 'expired',
             note:
               current.status === REQUEST_STATUS.CONFIRMED
-                ? 'O servidor não ficou disponível dentro do prazo após a confirmação. Verifique o painel da Aternos.'
-                : 'Ninguém confirmou o início dentro do prazo. Se o servidor estiver ligado, use **Iniciar servidor** novamente.',
+                ? 'O servidor não apareceu dentro do prazo depois da confirmação. Dá uma olhada no painel da Aternos.'
+                : 'Ninguém confirmou o início a tempo. Se o servidor já tiver ligado, usa **Iniciar servidor** de novo.',
           });
         });
         return;
@@ -239,7 +239,7 @@ export class StartFlow {
 
       // Continua offline/indeterminado com solicitação ativa: o painel já reflete STARTING.
       if (snapshot.state === STATES.OFFLINE && request.status === REQUEST_STATUS.CONFIRMED && reason !== 'inicial') {
-        this.logger.debug(`Solicitação ${request.id} confirmada, mas o servidor ainda não respondeu (${snapshot.error?.code ?? 'offline'}).`);
+        this.logger.debug(`Pedido ${request.id} confirmado, mas o servidor ainda não respondeu (${snapshot.error?.code ?? 'offline'}).`);
       }
       return;
     }
@@ -249,10 +249,10 @@ export class StartFlow {
     if (reason === 'inicial') return; // evita spam de avisos no boot
 
     if (snapshot.state === STATES.ONLINE) {
-      this.logger.info('Servidor ficou online (transição orgânica).');
+      this.logger.info('🟢 O servidor subiu sozinho (transição orgânica).');
       this.announcer.notifyOnline({ snapshot }).catch(() => {});
     } else if (snapshot.state === STATES.OFFLINE && previous.state === STATES.ONLINE) {
-      this.logger.info('Servidor ficou offline (transição orgânica).');
+      this.logger.info('🔴 O servidor caiu sozinho (transição orgânica).');
       this.announcer.notifyOffline(snapshot).catch(() => {});
     }
   }
@@ -267,7 +267,7 @@ export class StartFlow {
         outcome: request.status === REQUEST_STATUS.CONFIRMED ? 'timeout' : 'expired',
         note:
           request.status === REQUEST_STATUS.CONFIRMED
-            ? 'O servidor não ficou disponível dentro do prazo após a confirmação.'
+            ? 'O servidor não apareceu dentro do prazo depois da confirmação.'
             : 'Ninguém confirmou o início dentro do prazo.',
       });
     });
@@ -284,14 +284,14 @@ export class StartFlow {
     if (!request) return;
     if (request.status === REQUEST_STATUS.CONFIRMED) {
       this.statusService.escalate(Math.max(1_000, request.expiresAt - Date.now()));
-      this.logger.info(`Solicitação ${request.id} confirmada antes do reinício; polling acelerado reativado.`);
+      this.logger.info(`Pedido ${request.id} já estava confirmado antes do reinício; verificação acelerada de volta.`);
     } else {
       this.statusService.escalate(Math.max(1_000, request.expiresAt - Date.now()));
       this.statusService.rescheduleSoon(900);
-      this.logger.info(`Solicitação ${request.id} pendente retomada (expira em ${Math.round((request.expiresAt - Date.now()) / 1000)}s).`);
+      this.logger.info(`Pedido ${request.id} pendente retomado (expira em ${Math.round((request.expiresAt - Date.now()) / 1000)}s).`);
       // Se era um início automático e o bot reiniciou no meio, tenta de novo.
       if (request.autoStart && this.autoStartEnabled) {
-        this.logger.info(`Solicitação ${request.id}: retomando o início automático após reinício.`);
+        this.logger.info(`Pedido ${request.id}: reiniciei no meio do caminho, retomando o início automático.`);
         this.#launchAutoStart(request);
       }
     }
@@ -329,12 +329,12 @@ export class StartFlow {
     await this.store.flush();
 
     this.logger.info(
-      `Servidor comprovadamente online — solicitação ${completed.id} concluída (${snapshot.players ?? 0}/${snapshot.maxPlayers ?? 0} jogadores).`,
+      `🎉 Servidor respondeu online — pedido ${completed.id} concluído (${snapshot.players ?? 0}/${snapshot.maxPlayers ?? 0} jogadores).`,
     );
 
     await this.announcer.notifyOnline({ snapshot, request: completed }).catch(() => {});
     await this.panelService.refresh({ force: true, reason: 'start-completed' }).catch((error) => {
-      this.logger.warn(`Falha ao atualizar o painel após início: ${error?.message ?? error}`);
+      this.logger.warn(`Deu ruim ao atualizar o painel depois do início: ${error?.message ?? error}`);
     });
     return true;
   }
@@ -364,7 +364,7 @@ export class StartFlow {
 
     this.announcer.notifyStartEnded({ request, outcome, actorId, note }).catch(() => {});
     await this.panelService.refresh({ force: true, reason: `start-${outcome}` }).catch((error) => {
-      this.logger.warn(`Falha ao atualizar o painel após encerrar solicitação: ${error?.message ?? error}`);
+      this.logger.warn(`Deu ruim ao atualizar o painel depois de encerrar o pedido: ${error?.message ?? error}`);
     });
     return ended;
   }
@@ -380,7 +380,7 @@ export class StartFlow {
     const task = this.#runAutoStart(request, controller);
     task
       .catch((error) => {
-        this.logger.error(`Falha inesperada no início automático: ${error?.stack ?? error}`);
+        this.logger.error(`💥 Deu ruim (inesperado) no início automático: ${error?.stack ?? error}`);
       })
       .finally(() => {
         if (this.#autoController === controller) this.#autoController = null;
@@ -401,27 +401,27 @@ export class StartFlow {
   async #runAutoStart(request, controller) {
     if (!this.autoStartEnabled) return;
     const { signal } = controller;
-    this.logger.info(`Solicitação ${request.id}: acionando o início automático na Aternos...`);
+    this.logger.info(`🤖 Pedido ${request.id}: chamando o início automático na Aternos...`);
 
     let result;
     try {
       result = await this.aternos.ensureStarted({ requestId: request.id, reason: 'start-request', signal });
     } catch (error) {
       if (error?.code === 'ABORTED' || signal.aborted) {
-        this.logger.info(`Solicitação ${request.id}: início automático interrompido.`);
+        this.logger.info(`Pedido ${request.id}: início automático interrompido.`);
         return;
       }
       const reason = String(error?.message ?? error).replace(/\s+/g, ' ').slice(0, 220);
-      this.logger.warn(`Solicitação ${request.id}: falha no início automático — ${reason}`);
+      this.logger.warn(`Pedido ${request.id}: o início automático não rolou — ${reason}`);
       await this.#handleAutoStartFailure(request, reason).catch((failureError) => {
-        this.logger.error(`Falha ao registrar erro do início automático: ${failureError?.stack ?? failureError}`);
+        this.logger.error(`Não consegui registrar a falha do início automático: ${failureError?.stack ?? failureError}`);
       });
       return;
     }
 
     if (signal.aborted) return;
     await this.#handleAutoStartAccepted(request, controller, result).catch((error) => {
-      this.logger.error(`Falha ao registrar aceite do início automático: ${error?.stack ?? error}`);
+      this.logger.error(`Não consegui registrar o aceite do início automático: ${error?.stack ?? error}`);
     });
   }
 
@@ -435,7 +435,7 @@ export class StartFlow {
       const now = Date.now();
       if (current.status === REQUEST_STATUS.CONFIRMED) {
         // Um administrador confirmou manualmente enquanto o navegador trabalhava.
-        this.logger.info(`Solicitação ${current.id}: Aternos aceitou o início automático, mas a solicitação já estava confirmada.`);
+        this.logger.info(`Pedido ${current.id}: a Aternos aceitou o início automático, mas o pedido já tava confirmado.`);
         return true;
       }
 
@@ -453,7 +453,7 @@ export class StartFlow {
       });
       await this.store.flush();
       this.logger.info(
-        `Solicitação ${updated.id}: Aternos aceitou o início (${updated.autoStartResult}); aguardando confirmação real pelo protocolo do Minecraft.`,
+        `🤖 Pedido ${updated.id}: a Aternos aceitou (${updated.autoStartResult}); agora só confirmo quando o protocolo do Minecraft responder.`,
       );
       return true;
     });
@@ -463,7 +463,7 @@ export class StartFlow {
     this.statusService.escalate(this.config.timing.startAvailabilityTtlMs);
     this.statusService.rescheduleSoon(400);
     await this.panelService.refresh({ force: true, reason: 'start-auto-confirmed' }).catch((error) => {
-      this.logger.warn(`Falha ao atualizar o painel após aceite automático: ${error?.message ?? error}`);
+      this.logger.warn(`Deu ruim ao atualizar o painel depois do aceite automático: ${error?.message ?? error}`);
     });
   }
 
@@ -475,7 +475,7 @@ export class StartFlow {
       if (!isRequestActive(current)) return;
       await this.#endRequest(current, {
         outcome: 'auto-failed',
-        note: `Não foi possível iniciar automaticamente pela Aternos: ${reason}`,
+        note: `O início automático pela Aternos não rolou: ${reason}`,
       });
     });
   }

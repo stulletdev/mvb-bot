@@ -14,10 +14,10 @@ export async function ensureAdmin(interaction, services) {
   await sendEphemeral(interaction, [
     buildNotice({
       tone: 'danger',
-      title: '🛡️ Acesso restrito',
-      body: 'Apenas administradores do MVB podem executar esta ação.',
+      title: '🛡️ Área restrita',
+      body: 'Só admins do MVB podem fazer isso.',
       hints: [
-        'É necessário ter o cargo de administrador configurado (`ADMIN_ROLE_ID`), estar em `OWNER_IDS` ou possuir a permissão **Gerenciar Servidor**.',
+        'Precisa ter o cargo configurado (`ADMIN_ROLE_ID`), estar em `OWNER_IDS` ou ter a permissão **Gerenciar Servidor**.',
       ],
     }),
   ]);
@@ -26,11 +26,11 @@ export async function ensureAdmin(interaction, services) {
 
 /** Container padrão para erros inesperados. */
 export function unexpectedNotice(error, logger) {
-  logger?.error?.(`Erro tratado na interação: ${error?.stack ?? error}`);
+  logger?.error?.(`Deu ruim numa interação: ${error?.stack ?? error}`);
   return buildNotice({
     tone: 'danger',
-    title: '❌ Algo deu errado',
-    body: 'Não foi possível concluir a ação agora. O erro foi registrado no console do bot.',
-    hints: ['Tente novamente em instantes.'],
+    title: '❌ Opa, algo deu errado',
+    body: 'Não consegui concluir a ação agora. O erro foi anotado no console do bot.',
+    hints: ['Tenta de novo daqui a pouco.'],
   });
 }
